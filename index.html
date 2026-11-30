@@ -963,7 +963,7 @@ function bayarForm(id){
 let BAYAR_TGL=null;
 /* PEMBAYARAN BEBAS: belanja dibayar tanpa cek saldo kas/bank/sumber dana & AKB, dan tanpa penarikan bank otomatis. Hanya belanja via BANK yang mengurangi saldo bank. */
 const bayarBebas=()=>S.cfg.bayarBebas!==false;
-function togBayarBebas(){S.cfg.bayarBebas=!bayarBebas();save();R();toast(bayarBebas()?'Pembayaran bebas AKTIF — tidak ada pemeriksaan saldo/AKB dan tidak ada penarikan otomatis':'Pembayaran bebas MATI — pemeriksaan saldo, sumber dana, dan AKB berlaku lagi','ok')}
+function togBayarBebas(){S.cfg.bayarBebas=!bayarBebas();save();R();toast(bayarBebas()?'Pembayaran bebas AKTIF — tidak ada pemeriksaan saldo dan tidak ada penarikan otomatis':'Pembayaran bebas MATI — pemeriksaan saldo dan sumber dana berlaku lagi','ok')}
 const bayarBebasBtn=()=>btn(bayarBebas()?'✔ Pembayaran Bebas: AKTIF':'Pembayaran Bebas: MATI','togBayarBebas()',bayarBebas()?'pri':'');
 async function bayarCek(s,tgl,via){
  BAYAR_TGL=null;
@@ -988,7 +988,6 @@ async function bayarCek(s,tgl,via){
  }
  const pen={};s.lines.forEach(l=>{const r=rincOf(l.rincId);if(r)pen[r.sumber]=(pen[r.sumber]||0)+lineJml(l)});
  for(const k in pen){const sd=saldoSumber(k,s.id);if(sd<pen[k]&&!await ask('Sumber dana '+k+' hanya tersedia Rp '+rp(sd)+' dari penerimaan, sedangkan belanja ini Rp '+rp(pen[k])+'.\nTetap lanjutkan?','Tetap bayar',true))return false}
- const aw=akbWarn(s,tgl);if(aw.length&&!await ask('Pembayaran ini melampaui Rencana Anggaran Kas (AKB) sampai bulan berjalan:\n'+aw.join('\n')+'\n\nTetap lanjutkan?','Tetap bayar',true))return false;
  if(tarik){S.mut.push({id:uid(),tgl,no:nextNo('mut'),kind:'tarik',sppId:s.id,jumlah:tarik,ket:'Otomatis untuk belanja '+(s.no||'')});toast('Penarikan Rp '+rp(tarik)+' dari bank ke kas tunai dicatat otomatis di BKU','ok')}
  return true;
 }
@@ -1793,12 +1792,6 @@ function akbBagiSimpan(coll,id){
 function akbRataAll(sb){const it=akbItems(sb);const set=(x,tf)=>{const t=base(x);if(tf){const h=Math.floor(t/2);x.akb=[h,0,t-h,0]}else{const q=Math.floor(t/4);x.akb=[q,q,q,t-3*q]}};it.pend.forEach(x=>set(x,isTransfer(x)));[].concat(it.rinc,it.bT,it.bK).forEach(x=>set(x,0));save()}
 async function akbRataSemua(){const sb=UI.f.akb.sb;if(!await ask('Bagi rata anggaran seluruh baris ('+(sb==='*'?'semua sumber dana':sb)+') ke 4 triwulan (penerimaan transfer dibagi 2 tahap: TW I dan TW III)? Isian lama pada baris itu diganti.','Bagi rata'))return;akbRataAll(sb);R();toast('Dibagi rata. Sesuaikan per baris dengan tombol "Bagi".','ok')}
 async function akbKosong(){const sb=UI.f.akb.sb;if(!await ask('Kosongkan seluruh rencana kas triwulan ('+(sb==='*'?'semua sumber dana':sb)+')?','Kosongkan',true))return;const it=akbItems(sb);[].concat(it.pend,it.rinc,it.bT,it.bK).forEach(x=>{x.akb=Z()});save();R()}
-function akbWarn(s,tgl){
- const out=[];if(String(tgl).slice(0,4)!==String(S.cfg.tahun))return out;const m=Math.floor((+tgl.slice(5,7)-1)/3),per={};
- (s.lines||[]).forEach(l=>{per[l.rincId]=(per[l.rincId]||0)+lineJml(l)});
- for(const rid in per){const r=rincOf(rid);if(!r||!akbSum(r))continue;const plan=akbOf(r).slice(0,m+1).reduce((a,b)=>a+b,0),real=realRinc(rid,S.cfg.tahun+'-01-01',tgl,s.id)+per[rid];if(real>plan)out.push('• '+r.uraian+': rencana kas s.d. '+MON[m]+' Rp '+rp(plan)+', realisasi menjadi Rp '+rp(real))}
- return out;
-}
 /* ----- cetak ----- */
 function akbDoc(sb,ver){
  const G=(()=>{const o=UI.f.akb;const old=o&&o.ver;if(o)o.ver=ver||old||'tw';const g=akbGrp();if(o)o.ver=old;return g})(),F4=a=>G.map(g=>akbGV(a,g));
@@ -2142,22 +2135,15 @@ function pdPerRinc(x){const c=pdHit(x),m={};const ad=(k,v)=>{if(v){const id=pdRi
 const pdSpp=x=>x.sppId?byId(S.spp,x.sppId):null;
 const pdDone=x=>!!pdSpp(x);
 const pdAktif=(x,exc)=>x.id!==exc&&!pdDone(x);
-/* batas anggaran & AKB per tahap */
+/* batas anggaran (AKB tidak membatasi) */
 function pdCek(x){
- const out=[],per=pdPerRinc(x),tp=pdTahap(x.tglBerangkat||today()),[f,t]=pdRange(tp);let err='';
+ const out=[],per=pdPerRinc(x),tp=pdTahap(x.tglBerangkat||today());let err='';
  for(const rid in per){
   const r=rincOf(rid);if(!r)continue;const butuh=per[rid];
-  const lain=S.sppd.filter(o=>pdAktif(o,x.id));
-  const lainAll=lain.reduce((a,o)=>a+(pdPerRinc(o)[rid]||0),0);
-  const lainTh=lain.filter(o=>pdTahap(o.tglBerangkat||today())===tp&&String(o.tglBerangkat).slice(0,4)===String(S.cfg.tahun)).reduce((a,o)=>a+(pdPerRinc(o)[rid]||0),0);
+  
   const sisaAng=rd(r.jumlah)-realRinc(rid)-terikatRinc(rid,null,x.id);
-  const o={rid,r,butuh,tp,sisaAng,pagu:null,sisaTh:null,ok:true,msg:''};
+  const o={rid,r,butuh,tp,sisaAng,ok:true,msg:''};
   if(butuh>sisaAng){o.ok=false;o.msg='melebihi sisa anggaran (Rp '+rp(sisaAng)+')'}
-  if(!bayarBebas()&&akbSum(r)>0){
-   const pagu=pdAkbTahap(r,tp),real=realRinc(rid,f,t),ter=S.spp.filter(s=>TERIKAT.includes(s.status)&&inRange(s.tgl,f,t)).reduce((a,s)=>a+(s.lines||[]).filter(l=>l.rincId===rid).reduce((q,l)=>q+lineJml(l),0),0);
-   o.pagu=pagu;o.sisaTh=pagu-real-ter-lainTh;
-   if(o.ok&&butuh>o.sisaTh){o.ok=false;o.msg='melebihi batas AKB Tahap '+tp+' (sisa Rp '+rp(o.sisaTh)+')'}
-  }
   if(!o.ok&&!err)err='"'+r.uraian+'" '+o.msg;
   out.push(o);
  }
@@ -2248,9 +2234,9 @@ function pdSum(){
  '<div class="tw"><table class="items" style="width:100%"><thead><tr class="muted" style="font-size:12px;text-align:left"><th>Nama</th><th class="r">Uang Harian</th><th class="r">Penginapan</th><th class="r">Transport</th><th class="r">Lain</th><th class="r">Jumlah</th></tr></thead><tbody>'+
  c.rows.map(r=>'<tr><td>'+esc(r.p.nama||'(belum diisi)')+'</td><td class="r">'+rp(r.a)+'</td><td class="r">'+rp(r.i)+'</td><td class="r">'+rp(r.tr)+'</td><td class="r">'+rp(r.l)+'</td><td class="r"><b>'+rp(r.jml)+'</b></td></tr>').join('')+
  '<tr style="font-weight:700"><td>Total</td><td class="r">'+rp(c.A)+'</td><td class="r">'+rp(c.I)+'</td><td class="r">'+rp(c.T)+'</td><td class="r">'+rp(c.L)+'</td><td class="r">'+rp(c.tot)+'</td></tr></tbody></table></div><div class="muted" style="font-size:12.5px"><i>'+tb(c.tot)+'</i></div>';
- h+='<div class="sec">Batas Anggaran &amp; AKB Tahap '+ck.tp+'</div>';
+ h+='<div class="sec">Batas Anggaran</div>';
  if(!ck.rows.length)h+='<div class="note">Pilih rincian belanja untuk memeriksa batas anggaran.</div>';
- ck.rows.forEach(o=>{h+='<div class="note '+(o.ok?'':'err')+'" style="margin-bottom:6px"><b>'+esc(o.r.kode)+' · '+esc(o.r.uraian)+'</b><br>Kebutuhan Rp '+rp(o.butuh)+' · sisa anggaran Rp '+rp(o.sisaAng)+(o.pagu!=null?' · AKB Tahap '+o.tp+' Rp '+rp(o.pagu)+' · sisa batas tahap Rp '+rp(o.sisaTh):' · <i>AKB rincian ini belum diisi (hanya dibatasi anggaran)</i>')+'<br>'+(o.ok?'✔ Dalam batas':'✖ '+esc(o.msg))+'</div>'});
+ ck.rows.forEach(o=>{h+='<div class="note '+(o.ok?'':'err')+'" style="margin-bottom:6px"><b>'+esc(o.r.kode)+' · '+esc(o.r.uraian)+'</b><br>Kebutuhan Rp '+rp(o.butuh)+' · sisa anggaran Rp '+rp(o.sisaAng)+'<br>'+(o.ok?'✔ Dalam batas':'✖ '+esc(o.msg))+'</div>'});
  e.innerHTML=h;
 }
 function pdSave(){
@@ -2643,7 +2629,7 @@ PAGES.cek=function(){
  const D=cekData(),st=D.st,L=ledger();
  let h=head('Cek Belanja Tunai / Bank','Periksa tiap belanja yang sudah dibayar: dibayar tunai atau lewat bank (Rekening Kas Desa), disertai pemeriksaan otomatis — saldo minus, nomor cek/ref kosong, belanja tunai besar, dan siltap/honor yang dibayar tunai.',bayarBebasBtn()+tunaiRkdBtn()+btn('🖨 Cetak Rekap','cekCetak()','pri')+btn('Buku Kas Umum','go(\'buku\')'));
  const autoM=S.mut.filter(m=>m.kind==='tarik'&&/^Otomatis untuk belanja/.test(m.ket||''));
- h+='<div class="note '+(bayarBebas()?'':'warn')+'" style="margin-bottom:12px">'+(bayarBebas()?'<b>Mode pembayaran bebas aktif.</b> Belanja dapat dibayar tanpa pemeriksaan saldo kas/bank, saldo per sumber dana, atau batas AKB triwulan, dan <b>tidak ada penarikan bank → tunai otomatis</b>. Hanya belanja yang dibayar lewat <b>Bank</b> yang mengurangi saldo bank; belanja <b>Tunai</b> langsung mengurangi kas tunai.':'<b>Mode pembayaran bebas mati.</b> Pembayaran diperiksa terhadap saldo kas/bank, sumber dana, dan AKB, dan penarikan bank → tunai ditawarkan otomatis saat kas tunai kurang.')+'</div>'+
+ h+='<div class="note '+(bayarBebas()?'':'warn')+'" style="margin-bottom:12px">'+(bayarBebas()?'<b>Mode pembayaran bebas aktif.</b> Belanja dapat dibayar tanpa pemeriksaan saldo kas/bank, atau saldo per sumber dana, dan <b>tidak ada penarikan bank → tunai otomatis</b>. Hanya belanja yang dibayar lewat <b>Bank</b> yang mengurangi saldo bank; belanja <b>Tunai</b> langsung mengurangi kas tunai.':'<b>Mode pembayaran bebas mati.</b> Pembayaran diperiksa terhadap saldo kas/bank dan sumber dana, dan penarikan bank → tunai ditawarkan otomatis saat kas tunai kurang.')+'</div>'+
   (autoM.length?'<div class="note warn" style="margin-bottom:12px">Ada <b>'+autoM.length+' penarikan bank → tunai otomatis</b> (total Rp '+rp(autoM.reduce((a,m)=>a+rd(m.jumlah),0))+') yang dibuat aplikasi saat membayar belanja tunai sebelumnya. <button class="btn sm danger" onclick="cekHapusTarikOto()">Hapus penarikan otomatis</button></div>':'');
  const tun=cekSum(D.all.filter(x=>true),'tunai'),bnk=cekSum(D.all,'bank'),nT=D.all.filter(x=>x.s.via==='tunai').length,nB=D.all.filter(x=>x.s.via==='bank').length;
  const tarik=S.mut.filter(m=>m.kind==='tarik'&&m.tgl>=st.f&&m.tgl<=st.t).reduce((a,m)=>a+rd(m.jumlah),0);
@@ -2910,7 +2896,7 @@ PAGES.real=function(){
 };
 PAGES.sppd=function(){
  const tab=tabOf('sppd','dft');
- let h=head('Perjalanan Dinas (SPPD)','Biaya dihitung otomatis dari tujuan, jumlah pelaksana, dan lama perjalanan, dibatasi sisa anggaran serta AKB per tahap. SPPD yang baru direncanakan menjadi anggaran terikat; klik Realisasikan setelah perjalanan dilaksanakan agar tercatat sebagai realisasi kegiatan.',btn('+ SPPD Baru','pdForm()','pri'))+tabsH('sppd',[['dft','Daftar SPPD'],['tuj','Tujuan & Tarif']],'dft');
+ let h=head('Perjalanan Dinas (SPPD)','Biaya dihitung otomatis dari tujuan, jumlah pelaksana, dan lama perjalanan, dibatasi sisa anggaran. SPPD yang baru direncanakan menjadi anggaran terikat; klik Realisasikan setelah perjalanan dilaksanakan agar tercatat sebagai realisasi kegiatan.',btn('+ SPPD Baru','pdForm()','pri'))+tabsH('sppd',[['dft','Daftar SPPD'],['tuj','Tujuan & Tarif']],'dft');
  if(tab==='tuj'){
   return h+'<div class="card"><div class="ch"><span>Tujuan &amp; Tarif Perjalanan Dinas</span>'+btn('+ Tambah Tujuan','tujForm()','pri')+'</div><div class="tw"><table class="tbl"><thead><tr><th>Tujuan</th><th>Jenis</th><th class="r">Uang Harian</th><th class="r">Penginapan</th><th class="r">Transport PP</th><th>Rincian Belanja (otomatis di SPPD)</th><th></th></tr></thead><tbody>'+
    (S.tujuan.length?S.tujuan.map(t=>'<tr><td><b>'+esc(t.nama)+'</b></td><td>'+bd(PD_J[t.jenis],t.jenis==='luar'?'info':'mut')+'</td><td class="r">'+rp(t.harian)+'</td><td class="r">'+rp(t.inap)+'</td><td class="r">'+rp(t.transport)+'</td><td>'+pdTujRinc(t)+'</td><td class="r"><button class="btn sm" onclick="tujForm(\''+t.id+'\')">Ubah</button> <button class="btn sm danger" onclick="tujDel(\''+t.id+'\')">×</button></td></tr>').join(''):'<tr><td colspan="7">'+emptyH('Belum ada tujuan. Isi tarif sesuai Peraturan Bupati/Perdes tentang perjalanan dinas.')+'</td></tr>')+'</tbody></table></div></div>';
