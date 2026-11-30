@@ -800,8 +800,8 @@ function sppForm(id){SFH.q='';SFH.open=false;
  sppRender();
 }
 function sfRincOpts(){
- const rs=SF.kegId?rincKeg(SF.kegId):[];
- return [['','— pilih rincian —']].concat(rs.map(r=>[r.id,r.kode+' · '+r.uraian+' (sisa Rp '+rp(sisaRinc(r.id,SF.id))+')']));
+ const rs=(SF.kegId?rincKeg(SF.kegId):[]).slice(),xd=SF.sppdId&&byId(S.sppd,SF.sppdId),rx=xd&&xd.rincS&&rincOf(xd.rincS);if(rx&&!rs.includes(rx))rs.push(rx);
+ return [['','— pilih rincian —']].concat(rs.map(r=>[r.id,r.kode+' · '+r.uraian+' (sisa Rp '+rp(sisaRinc(r.id,SF.id,SF.sppdId))+')']));
 }
 function sppRender(){
  const ed=sfEditable(),st=SF.status;
@@ -880,13 +880,8 @@ function sfSppdPick(){
   (S.sppd.length?'':'<div class=\"s12 muted\" style=\"font-size:12px\">Belum ada SPPD. Buat dulu di menu Perjalanan Dinas agar kegiatan, pelaksana, dan biaya terisi otomatis.</div>');
 }
 function pdBuildSpp(x){
- const c=pdHit(x),tj=c.t,tp=PD_J[tj.jenis||'dalam'],L=[];
- const add=(kom,ur,vol,sat,harga)=>{if(vol>0&&harga>0)L.push({id:uid(),rincId:pdRincOf(x,kom),uraian:ur,vol,sat,harga})};
- const nm=x.orang.length;
- add('a','Uang harian '+tj.nama+' ('+nm+' orang × '+c.h+' hari)',nm*c.h,'OH',tj.harian);
- add('i','Penginapan '+tj.nama,x.orang.filter(p=>p.inap).length*c.mlm,'malam',tj.inap);
- add('t','Transport PP '+tj.nama,nm,'orang',tj.transport);
- if(c.L)add('a','Biaya lain perjalanan dinas',1,'ls',c.L);
+ const c=pdHit(x),tj=c.t,tp=PD_J[tj.jenis||'dalam'];
+ const L=pdBarisBagi(x).map(l=>Object.assign({id:uid()},l));
  const jenis=tj.jenis==='luar'?'pjluar':'pjdalam';
  return {kegId:x.kegId,jenis,sppdId:x.id,
   uraian:'Perjalanan Dinas '+tp+' ke '+tj.nama+' ('+tglID(x.tglBerangkat)+(x.tglKembali!==x.tglBerangkat?' s.d. '+tglID(x.tglKembali):'')+') — '+x.orang.map(p=>p.nama).join(', '),
@@ -901,6 +896,7 @@ function pdAutoChk(jenis,chk){
 function sfAmbilSppd(id){
  if(!id){SF.sppdId='';sppRender();return}
  const x=byId(S.sppd,id);if(!x)return;
+ if(!pdDone(x))pdAmbil(x);
  const k=pdCek(x);if(k.err)return toast(k.err,'err');
  const b=pdBuildSpp(x);
  SF.sppdId=x.id;SF.kegId=b.kegId;SF.jenis=b.jenis;SF.uraian=b.uraian;SF.penerima=b.penerima;SF.lines=b.lines;
@@ -946,8 +942,8 @@ async function sppSave(bayar){
 function sppValid(s){
  if(!s.lines.length||sppBruto(s)<=0)return 'Isi rincian belanja (jumlah harus > 0)';
  const per={};
- for(const l of s.lines){if(!l.rincId)return 'Setiap baris RAB harus dihubungkan ke rincian APBDes';const r=rincOf(l.rincId);if(!r||r.kegId!==s.kegId)return 'Ada rincian yang bukan milik kegiatan terpilih';if(lineJml(l)<=0)return 'Ada baris dengan jumlah 0';per[l.rincId]=(per[l.rincId]||0)+lineJml(l)}
- for(const rid in per){const sisa=sisaRinc(rid,s.id);if(per[rid]>sisa)return 'Melebihi anggaran: "'+rincOf(rid).uraian+'" butuh Rp '+rp(per[rid])+' tetapi sisa hanya Rp '+rp(sisa)}
+ for(const l of s.lines){if(!l.rincId)return 'Setiap baris RAB harus dihubungkan ke rincian APBDes';const r=rincOf(l.rincId);const xd=s.sppdId&&byId(S.sppd,s.sppdId);if(!r||(r.kegId!==s.kegId&&!(xd&&xd.rincS===r.id)))return 'Ada rincian yang bukan milik kegiatan terpilih';if(lineJml(l)<=0)return 'Ada baris dengan jumlah 0';per[l.rincId]=(per[l.rincId]||0)+lineJml(l)}
+ for(const rid in per){const sisa=sisaRinc(rid,s.id,s.sppdId);if(per[rid]>sisa)return 'Melebihi anggaran: "'+rincOf(rid).uraian+'" butuh Rp '+rp(per[rid])+' tetapi sisa hanya Rp '+rp(sisa)}
  if(sppPajak(s)>sppBruto(s))return 'Potongan pajak melebihi jumlah SPP';
  return '';
 }
@@ -2131,7 +2127,46 @@ function pdHit(x){
  return {t,h,mlm,rows,A:sum('a'),I:sum('i'),T:sum('tr'),L:sum('l'),tot:sum('jml'),nI:rows.filter(r=>r.i>0).length};
 }
 const pdTotal=x=>pdHit(x).tot;
-function pdPerRinc(x){const c=pdHit(x),m={};const ad=(k,v)=>{if(v){const id=pdRincOf(x,k);m[id]=(m[id]||0)+v}};ad('a',c.A+c.L);ad('i',c.I);ad('t',c.T);return m}
+function pdBaris(x){
+ const c=pdHit(x),tj=c.t,L=[],nm=(x.orang||[]).length;
+ const add=(kom,ur,vol,sat,harga)=>{if(vol>0&&harga>0)L.push({rincId:pdRincOf(x,kom),uraian:ur,vol,sat,harga})};
+ add('a','Uang harian '+tj.nama+' ('+nm+' orang × '+c.h+' hari)',nm*c.h,'OH',tj.harian);
+ add('i','Penginapan '+tj.nama,(x.orang||[]).filter(p=>p.inap).length*c.mlm,'malam',tj.inap);
+ add('t','Transport PP '+tj.nama,nm,'orang',tj.transport);
+ if(c.L)add('a','Biaya lain perjalanan dinas',1,'ls',c.L);
+ return L;
+}
+/* baris biaya setelah sebagian dipindahkan ke rincian sumber tambahan (x.ambil = {rincian asal: jumlah}) */
+function pdBarisBagi(x){
+ const L=pdBaris(x);if(!x.rincS||!rincOf(x.rincS)||!x.ambil)return L;
+ const sisa=Object.assign({},x.ambil),out=[];
+ for(let i=L.length-1;i>=0;i--){
+  const l=L[i],j=lineJml(l),q=Math.min(rd(sisa[l.rincId]||0),j);
+  if(q<=0||l.rincId===x.rincS){out.unshift(l);continue}
+  sisa[l.rincId]-=q;
+  if(q>=j){out.unshift(Object.assign({},l,{rincId:x.rincS}));continue}
+  out.unshift(Object.assign({},l,{uraian:l.uraian+' — sebagian',vol:1,sat:'ls',harga:j-q}),Object.assign({},l,{rincId:x.rincS,uraian:l.uraian+' — dari sumber tambahan',vol:1,sat:'ls',harga:q}));
+ }
+ return out;
+}
+function pdPerRinc(x){const m={};pdBarisBagi(x).forEach(l=>{const v=lineJml(l);if(v)m[l.rincId]=(m[l.rincId]||0)+v});return m}
+const pdJmlTambahan=x=>x.rincS?rd(pdPerRinc(x)[x.rincS]||0):0;
+/* hitung jumlah yang diambil dari sumber tambahan: otomatis = kekurangan anggaran, atau sesuai isian */
+function pdAmbil(x){
+ delete x.ambil;if(!x.rincS||!rincOf(x.rincS))return;
+ const need={};pdBaris(x).forEach(l=>{if(l.rincId&&l.rincId!==x.rincS)need[l.rincId]=(need[l.rincId]||0)+lineJml(l)});
+ const kur={};let tk=0;for(const rid in need){const r=rincOf(rid);if(!r)continue;const sisa=Math.max(0,rd(r.jumlah)-realRinc(rid)-terikatRinc(rid,null,x.id));kur[rid]=Math.max(0,need[rid]-sisa);tk+=kur[rid]}
+ let q=num(x.jmlS)>0?rd(x.jmlS):tk;const a={};
+ for(const rid in kur){const v=Math.min(q,kur[rid]);if(v>0){a[rid]=v;q-=v}}
+ for(const rid in need){const v=Math.min(q,need[rid]-(a[rid]||0));if(v>0){a[rid]=(a[rid]||0)+v;q-=v}}
+ if(Object.keys(a).length)x.ambil=a;
+}
+/* pilihan sumber tambahan: rincian perjalanan dinas dari semua kegiatan, SiLPA di urutan atas */
+function pdRincSumberOpts(){
+ const dipakai=[PF.rincId,PF.rincI||PF.rincId,PF.rincT||PF.rincId];
+ const rs=S.rinc.filter(r=>pdIsRinc(r)&&S.keg.some(k=>k.id===r.kegId)&&(!dipakai.includes(r.id)||r.id===PF.rincS)).sort((a,b)=>(/silpa/i.test(b.sumber||'')?1:0)-(/silpa/i.test(a.sumber||'')?1:0));
+ return [['','— tidak ada —']].concat(rs.map(r=>{const k=kegOf(r.kegId)||{};return [r.id,'['+(r.sumber||'-')+'] '+(k.kode||'')+' · '+r.uraian+' (sisa Rp '+rp(sisaRinc(r.id,null,PF.id))+')']}));
+}
 const pdSpp=x=>x.sppId?byId(S.spp,x.sppId):null;
 const pdDone=x=>!!pdSpp(x);
 const pdAktif=(x,exc)=>x.id!==exc&&!pdDone(x);
@@ -2187,6 +2222,7 @@ function pdActMap(x){
  const m={};(sp.lines||[]).forEach(l=>{if(l.rincId&&lineJml(l)>0)m[l.rincId]=(m[l.rincId]||0)+lineJml(l)});return m;
 }
 function pdTdkSesuai(x){
+ if(x.rincS&&x.ambil)return false;
  try{const e=pdExpMap(x);if(!e)return false;const a=pdActMap(x),ka=Object.keys(a).filter(k=>a[k]>0).sort().join(','),ke=Object.keys(e).sort().join(',');return ka!==ke}catch(er){return false}
 }
 function pdSelarasOne(x){
@@ -2221,14 +2257,14 @@ function pdRender(){
  F('Maksud Perjalanan Dinas *',I('pd_mk',PF.maksud,'text','onchange="pdSet(\'maksud\',this.value)" placeholder="mis. Konsultasi / koordinasi pencairan Dana Desa"'),'s12')+
  F('Tanggal Berangkat *',I('pd_tb',PF.tglBerangkat,'date','onchange="pdSet(\'tglBerangkat\',this.value)"'),'s4')+F('Tanggal Kembali *',I('pd_tk',PF.tglKembali,'date','onchange="pdSet(\'tglKembali\',this.value)"'),'s4')+'<div class="s4"><div class="muted" style="font-size:12px;margin-top:22px" id="pd_info"></div></div>'+
  F('Kegiatan (beban anggaran) *',SEL('pd_keg',[['',pdKegList().length?'— pilih kegiatan —':'— belum ada kegiatan berisi belanja perjalanan dinas —']].concat((pdKegList().length?pdKegList():S.keg).map(k=>[k.id,k.kode+' '+k.nama])),PF.kegId,'onchange="pdKeg(this.value)"'),'s6')+F('Rincian Belanja *',SEL('pd_rinc',pdRincOpts(),PF.rincId,'onchange="pdSet(\'rincId\',this.value)"'),'s6')+
- F('Rincian khusus Penginapan (bila beda)',SEL('pd_ri',pdRincOpts('sama dengan rincian utama'),PF.rincI,'onchange="pdSet(\'rincI\',this.value)"'),'s6')+F('Rincian khusus Transport (bila beda)',SEL('pd_rt',pdRincOpts('sama dengan rincian utama'),PF.rincT,'onchange="pdSet(\'rincT\',this.value)"'),'s6')+'</div>'+
+ F('Rincian khusus Penginapan (bila beda)',SEL('pd_ri',pdRincOpts('sama dengan rincian utama'),PF.rincI,'onchange="pdSet(\'rincI\',this.value)"'),'s6')+F('Rincian khusus Transport (bila beda)',SEL('pd_rt',pdRincOpts('sama dengan rincian utama'),PF.rincT,'onchange="pdSet(\'rincT\',this.value)"'),'s6')+F('Sumber tambahan bila anggaran kurang (mis. SiLPA)',SEL('pd_rs',pdRincSumberOpts(),PF.rincS||'','onchange="pdSet(\'rincS\',this.value)"'),'s8')+F('Jumlah diambil (kosong = otomatis)',I('pd_js',PF.jmlS||'','number','oninput="pdSet(\'jmlS\',this.value)"'),'s4')+'</div>'+
  '<div class="sec">Pelaksana Perjalanan Dinas</div><div class="tw"><table class="items" style="width:100%;min-width:640px"><thead><tr class="muted" style="font-size:12px;text-align:left"><th>Nama *</th><th>Jabatan</th><th style="width:90px">Menginap</th><th style="width:130px">Biaya lain (Rp)</th><th style="width:36px"></th></tr></thead><tbody>'+
  PF.orang.map((p,i)=>'<tr><td>'+I('pd_n'+i,p.nama,'text','list="pdnm" onchange="pdPer('+i+',\'nama\',this.value)"')+'</td><td>'+I('pd_j'+i,p.jab,'text','onchange="pdPer('+i+',\'jab\',this.value)"')+'</td><td style="text-align:center"><input type="checkbox" '+(p.inap?'checked':'')+' onchange="pdPer('+i+',\'inap\',this.checked)"></td><td>'+I('pd_l'+i,p.lain||'','number','oninput="pdPer('+i+',\'lain\',this.value)"')+'</td><td>'+(PF.orang.length>1?'<button class="btn sm danger" onclick="pdDelOrang('+i+')">×</button>':'')+'</td></tr>').join('')+'</tbody></table></div><div style="margin-top:8px">'+btn('+ Tambah Pelaksana','pdAddOrang()','sm')+'</div>'+
  '<div id="pdsum"></div>'+fotoBlock('pf');
  openM(PF.id?'SPPD '+esc(PF.no):'SPPD Baru — Perjalanan Dinas',b,btn('Tutup','closeM()')+btn('Simpan','pdSave()','pri'),true);pdSum();fotoHydrate();
 }
 function pdSum(){
- const e=$('pdsum');if(!e)return;const c=pdHit(PF),ck=pdCek(PF),t=c.t;
+ const e=$('pdsum');if(!e)return;pdAmbil(PF);const c=pdHit(PF),ck=pdCek(PF),t=c.t;
  const inf=$('pd_info');if(inf)inf.innerHTML=c.h?'Lama: <b>'+c.h+' hari</b> ('+c.mlm+' malam) · Tahap <b>'+ck.tp+'</b>':'<span style="color:var(--err)">Tanggal kembali harus ≥ tanggal berangkat</span>';
  let h='<div class="sec">Perhitungan Otomatis — '+esc(t.nama||'')+'</div><div class="muted" style="font-size:12.5px;margin-bottom:6px">Tarif: uang harian Rp '+rp(t.harian||0)+'/hari · penginapan Rp '+rp(t.inap||0)+'/malam · transport Rp '+rp(t.transport||0)+'/orang (PP)</div>'+
  '<div class="tw"><table class="items" style="width:100%"><thead><tr class="muted" style="font-size:12px;text-align:left"><th>Nama</th><th class="r">Uang Harian</th><th class="r">Penginapan</th><th class="r">Transport</th><th class="r">Lain</th><th class="r">Jumlah</th></tr></thead><tbody>'+
@@ -2236,6 +2272,7 @@ function pdSum(){
  '<tr style="font-weight:700"><td>Total</td><td class="r">'+rp(c.A)+'</td><td class="r">'+rp(c.I)+'</td><td class="r">'+rp(c.T)+'</td><td class="r">'+rp(c.L)+'</td><td class="r">'+rp(c.tot)+'</td></tr></tbody></table></div><div class="muted" style="font-size:12.5px"><i>'+tb(c.tot)+'</i></div>';
  h+='<div class="sec">Batas Anggaran</div>';
  if(!ck.rows.length)h+='<div class="note">Pilih rincian belanja untuk memeriksa batas anggaran.</div>';
+ if(PF.rincS&&rincOf(PF.rincS))h+='<div class="note" style="margin-bottom:6px">'+(pdJmlTambahan(PF)?'Diambil dari sumber tambahan <b>'+esc(rincOf(PF.rincS).sumber||'-')+'</b>: <b>Rp '+rp(pdJmlTambahan(PF))+'</b> · dari rincian utama: <b>Rp '+rp(c.tot-pdJmlTambahan(PF))+'</b>':'Anggaran rincian utama masih cukup, belum ada yang diambil dari sumber tambahan. Isi "Jumlah diambil" bila tetap ingin membagi.')+'</div>';
  ck.rows.forEach(o=>{h+='<div class="note '+(o.ok?'':'err')+'" style="margin-bottom:6px"><b>'+esc(o.r.kode)+' · '+esc(o.r.uraian)+'</b><br>Kebutuhan Rp '+rp(o.butuh)+' · sisa anggaran Rp '+rp(o.sisaAng)+'<br>'+(o.ok?'✔ Dalam batas':'✖ '+esc(o.msg))+'</div>'});
  e.innerHTML=h;
 }
@@ -2245,6 +2282,7 @@ function pdSave(){
  if(!pdHari(x.tglBerangkat,x.tglKembali))return toast('Periksa tanggal berangkat dan kembali','err');
  if(String(x.tglBerangkat).slice(0,4)!==String(S.cfg.tahun))return toast('Tanggal berangkat harus dalam Tahun Anggaran '+S.cfg.tahun,'err');
  x.orang=x.orang.filter(p=>p.nama.trim());if(!x.orang.length)return toast('Isi nama pelaksana perjalanan dinas','err');
+ pdAmbil(x);
  const k=pdCek(x);if(k.err)return toast('Tidak dapat disimpan: '+k.err,'err');
  const o=JSON.parse(JSON.stringify(x));if(x.id)Object.assign(byId(S.sppd,x.id),o);else{o.id=uid();S.sppd.push(o)}
  save();closeM();R();toast('SPPD tersimpan — total Rp '+rp(pdTotal(o)),'ok');
@@ -2267,7 +2305,7 @@ function pdDoc(x){
   '<table class="dt"><thead><tr><th style="width:30px">No</th><th>Nama</th><th>Jabatan</th></tr></thead><tbody>'+per.map((p,i)=>'<tr><td class="c">'+(i+1)+'</td><td>'+esc(p.nama)+'</td><td>'+esc(p.jab)+'</td></tr>').join('')+'</tbody></table>'+
   '<p class="para">Untuk melaksanakan perjalanan dinas '+PD_J[t.jenis].toLowerCase()+' ke <b>'+esc(t.nama)+'</b> dalam rangka '+esc(x.maksud)+', selama '+lama+', dari tanggal '+tglID(x.tglBerangkat)+(x.tglKembali!==x.tglBerangkat?' s.d. '+tglID(x.tglKembali):'')+'.</p><p class="para">Demikian surat perintah ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya.</p>'+sig([{pre:'&nbsp;',...pej.kades()}],x.tgl));
  const sppd=sh(kop()+dTitle('SURAT PERINTAH PERJALANAN DINAS (SPPD)',x.no)+
-  kv([['1. Pejabat pemberi perintah','Kepala Desa '+esc(S.cfg.desa)],['2. Nama pegawai yang diperintah',per.map((p,i)=>(per.length>1?(i+1)+'. ':'')+esc(p.nama)).join('<br>')],['3. Jabatan',per.map((p,i)=>(per.length>1?(i+1)+'. ':'')+esc(p.jab||'-')).join('<br>')],['4. Maksud perjalanan dinas',esc(x.maksud)],['5. Alat angkut',esc(x.alat||'-')],['6. Tempat berangkat',esc(S.cfg.desa)],['    Tempat tujuan',esc(t.nama)+' ('+PD_J[t.jenis]+')'],['7. Lamanya perjalanan dinas',lama],['    Tanggal berangkat',tglID(x.tglBerangkat)],['    Tanggal harus kembali',tglID(x.tglKembali)],['8. Pembebanan anggaran','Kegiatan: '+esc((keg.kode||'')+' '+(keg.nama||''))+'<br>Rekening: '+esc((r.kode||'')+' '+(r.uraian||''))+' (TA '+esc(S.cfg.tahun)+')']])+
+  kv([['1. Pejabat pemberi perintah','Kepala Desa '+esc(S.cfg.desa)],['2. Nama pegawai yang diperintah',per.map((p,i)=>(per.length>1?(i+1)+'. ':'')+esc(p.nama)).join('<br>')],['3. Jabatan',per.map((p,i)=>(per.length>1?(i+1)+'. ':'')+esc(p.jab||'-')).join('<br>')],['4. Maksud perjalanan dinas',esc(x.maksud)],['5. Alat angkut',esc(x.alat||'-')],['6. Tempat berangkat',esc(S.cfg.desa)],['    Tempat tujuan',esc(t.nama)+' ('+PD_J[t.jenis]+')'],['7. Lamanya perjalanan dinas',lama],['    Tanggal berangkat',tglID(x.tglBerangkat)],['    Tanggal harus kembali',tglID(x.tglKembali)],['8. Pembebanan anggaran','Kegiatan: '+esc((keg.kode||'')+' '+(keg.nama||''))+'<br>Rekening: '+esc((r.kode||'')+' '+(r.uraian||''))+' (TA '+esc(S.cfg.tahun)+')'+(pdJmlTambahan(x)?'<br>Sebagian Rp '+rp(pdJmlTambahan(x))+' dari rekening: '+esc((rincOf(x.rincS).kode||'')+' '+rincOf(x.rincS).uraian)+' ('+esc(rincOf(x.rincS).sumber||'-')+')':'')]])+
   sig([{pre:'&nbsp;',...pej.kades()}],x.tgl));
  const rin=sh(kop()+dTitle('RINCIAN BIAYA PERJALANAN DINAS',x.no)+kv([['Tujuan',esc(t.nama)+' ('+PD_J[t.jenis]+')'],['Maksud',esc(x.maksud)],['Waktu',tglID(x.tglBerangkat)+(x.tglKembali!==x.tglBerangkat?' s.d. '+tglID(x.tglKembali):'')+' ('+c.h+' hari, '+c.mlm+' malam)']])+
   '<table class="dt"><thead><tr><th style="width:26px">No</th><th>Nama</th><th>Uang Harian<br><span class="sm9">'+c.h+' × '+rp(t.harian)+'</span></th><th>Penginapan<br><span class="sm9">'+c.mlm+' × '+rp(t.inap)+'</span></th><th>Transport<br><span class="sm9">PP</span></th><th>Lain</th><th>Jumlah (Rp)</th><th style="width:70px">Tanda Terima</th></tr></thead><tbody>'+
@@ -2290,6 +2328,9 @@ function sppFormRinc(rid){
 /* realisasi dari SPPD: isi form belanja otomatis, tinggal pilih cara bayar & simpan */
 function pdReal(id){
  const x=byId(S.sppd,id);if(!x||pdDone(x))return;
+ const y=JSON.parse(JSON.stringify(x));pdAmbil(y);const k=pdCek(y);
+ if(k.err){pdForm(id);return toast('Anggaran tidak cukup: '+k.err+'. Pilih "Sumber tambahan", Simpan, lalu klik Realisasikan lagi.','err')}
+ x.ambil=y.ambil;if(!x.ambil)delete x.ambil;
  sppForm();if(!SF)return;
  SF.tgl=x.tglKembali||today();SF.tglBayar=SF.tgl;
  sfAmbilSppd(id);
