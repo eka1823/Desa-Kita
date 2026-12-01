@@ -2935,9 +2935,63 @@ PAGES.real=function(){
  h+=rsdHtml();
  return h;
 };
+/* ---- rekap perjalanan dinas per tujuan & nama ---- */
+function rkpPer(){return UI.f.rkp||(UI.f.rkp={st:'*',f:S.cfg.tahun+'-01-01',t:S.cfg.tahun+'-12-31'})}
+function rkpData(){
+ const p=rkpPer(),T={},N={},semua=new Set();let n=0,ok=0,ang=0;
+ S.sppd.forEach(x=>{
+  const s=pdSpp(x),real=!!(s&&s.status==='dibayar');
+  if(x.tglBerangkat<p.f||x.tglBerangkat>p.t||(p.st==='r'&&!real)||(p.st==='b'&&real))return;
+  const c=pdHit(x),tn=c.t.nama||'(tujuan dihapus)';
+  const g=T[tn]||(T[tn]={nama:tn,jenis:c.t.jenis,sppd:0,kali:0,ang:0,org:{}});g.sppd++;n++;
+  c.rows.forEach(q=>{
+   const nm=String(q.p.nama||'').trim().replace(/\s+/g,' ');if(!nm)return;const k=nm.toLowerCase();
+   semua.add(k);g.kali++;g.ang+=q.jml;ang+=q.jml;
+   const o=g.org[k]||(g.org[k]={nama:nm,jab:'',kali:0,hari:0,ang:0,tgl:[]});o.jab=q.p.jab||o.jab;o.kali++;o.hari+=c.h;o.ang+=q.jml;o.tgl.push(x.tglBerangkat);
+   const m=N[k]||(N[k]={nama:nm,jab:'',kali:0,hari:0,ang:0,tuj:{}});m.jab=q.p.jab||m.jab;m.kali++;m.hari+=c.h;m.ang+=q.jml;m.tuj[tn]=(m.tuj[tn]||0)+1;
+  });
+ });
+ const urut=(a,b)=>a.nama.localeCompare(b.nama,'id');
+ const tuj=Object.values(T).sort(urut);tuj.forEach(g=>g.list=Object.values(g.org).sort(urut));
+ return {tuj,nama:Object.values(N).sort(urut),n,ang,jn:semua.size,kali:tuj.reduce((a,g)=>a+g.kali,0)};
+}
+function rkpTabel(d,cls){
+ const T=(kol,rows)=>'<table class="'+cls+'">'+dth(kol)+'<tbody>'+rows+'</tbody></table>';
+ const jdl=(s,i)=>'<div style="margin:'+(i?'14px':'4px')+' 0 6px;font-weight:700">'+s+'</div>';
+ const wrap=h=>cls==='tbl'?'<div class="tw">'+h+'</div>':h;
+ let a=jdl('A. Rekap per Tujuan')+wrap(T([['No','30px'],['Tujuan',''],['Jumlah SPPD','70px'],['Jumlah Nama','70px'],['Jumlah Perjalanan<br>(orang × kali)','110px'],['Anggaran (Rp)','110px']],
+  d.tuj.map((g,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(g.nama)+'</b></td><td class="r">'+g.sppd+'</td><td class="r">'+g.list.length+'</td><td class="r">'+g.kali+'</td><td class="r">'+rp(g.ang)+'</td></tr>').join('')+
+  '<tr style="font-weight:700"><td colspan="2">JUMLAH ('+d.tuj.length+' tujuan)</td><td class="r">'+d.n+'</td><td class="r">'+d.jn+'</td><td class="r">'+d.kali+'</td><td class="r">'+rp(d.ang)+'</td></tr>'));
+ a+=jdl('B. Daftar Nama per Tujuan',1)+d.tuj.map(g=>'<div style="margin:10px 0 4px">Tujuan: <b>'+esc(g.nama)+'</b> — '+g.list.length+' nama</div>'+wrap(T([['No','30px'],['Nama',''],['Jabatan','150px'],['Jumlah Perjalanan','80px'],['Hari','50px'],['Anggaran (Rp)','110px']],
+  g.list.map((o,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(o.nama)+'</td><td>'+esc(o.jab||'-')+'</td><td class="r">'+o.kali+'</td><td class="r">'+o.hari+'</td><td class="r">'+rp(o.ang)+'</td></tr>').join('')+
+  '<tr style="font-weight:700"><td colspan="3">Jumlah '+esc(g.nama)+'</td><td class="r">'+g.kali+'</td><td class="r">'+g.list.reduce((s,o)=>s+o.hari,0)+'</td><td class="r">'+rp(g.ang)+'</td></tr>'))).join('');
+ a+=jdl('C. Rekap per Nama',1)+wrap(T([['No','30px'],['Nama',''],['Tujuan (kali)','230px'],['Jumlah Perjalanan','80px'],['Hari','50px'],['Anggaran (Rp)','110px']],
+  d.nama.map((m,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(m.nama)+'</b>'+(m.jab?'<br><span style="font-size:.9em;opacity:.75">'+esc(m.jab)+'</span>':'')+'</td><td>'+Object.keys(m.tuj).sort().map(k=>esc(k)+' ('+m.tuj[k]+'×)').join(', ')+'</td><td class="r">'+m.kali+'</td><td class="r">'+m.hari+'</td><td class="r">'+rp(m.ang)+'</td></tr>').join('')+
+  '<tr style="font-weight:700"><td colspan="3">JUMLAH ('+d.jn+' nama)</td><td class="r">'+d.kali+'</td><td class="r">'+d.nama.reduce((s,m)=>s+m.hari,0)+'</td><td class="r">'+rp(d.ang)+'</td></tr>'));
+ return a;
+}
+const rkpStTxt={'*':'Semua SPPD',r:'Sudah terealisasi',b:'Belum terealisasi'};
+function rkpHtml(){
+ const p=rkpPer(),d=rkpData();
+ let h='<div class="card"><div class="ch"><span>Rekap Perjalanan Dinas</span><span class="acts">'+btn('🖨 Cetak Rekap','cetakRkp()','pri')+btn('⬇ Unduh Excel','rkpExcel()')+btn('🖨 Cetak Realisasi APBDes','showDoc(docRealisasi(rkpPer().t,true),{title:\'Realisasi APBDes\'})')+'</span></div><div class="cb"><div class="fg">'+
+  F('Status',SEL('rkp_st',Object.entries(rkpStTxt),p.st,'onchange="rkpPer().st=this.value;R()"'),'s4')+F('Berangkat dari tanggal',I('rkp_f',p.f,'date','onchange="rkpPer().f=this.value;R()"'),'s4')+F('Sampai tanggal',I('rkp_t',p.t,'date','onchange="rkpPer().t=this.value;R()"'),'s4')+'</div>';
+ if(!d.n)return h+'<div style="margin-top:10px">'+emptyH('Tidak ada SPPD pada periode/status ini.')+'</div></div></div>';
+ h+='<div class="stats" style="margin:12px 0">'+stat('Jumlah SPPD',String(d.n),d.tuj.length+' tujuan','pri')+stat('Jumlah Nama',String(d.jn),d.kali+' perjalanan (orang × kali)','ok')+stat('Jumlah Anggaran','Rp '+rp(d.ang),rkpStTxt[p.st],'pri')+'</div>';
+ return h+rkpTabel(d,'tbl')+'</div></div>';
+}
+function cetakRkp(){
+ const p=rkpPer(),d=rkpData();if(!d.n)return toast('Tidak ada SPPD pada periode/status ini','err');
+ showDoc(sh(kop()+dTitle('REKAPITULASI PERJALANAN DINAS')+'<div class="dno">Tahun Anggaran '+esc(S.cfg.tahun)+' · Periode '+periodTxt(p.f,p.t)+' · '+rkpStTxt[p.st]+'</div>'+rkpTabel(d,'dt')+sig([{pre:'Mengetahui,',...pej.kades()},{pre:'&nbsp;',...pej.bend()}],today())),{orient:'p',title:'Rekap Perjalanan Dinas'});
+}
+function rkpExcel(){
+ const p=rkpPer(),d=rkpData();if(!d.n)return toast('Tidak ada SPPD pada periode/status ini','err');
+ const h='<html><head><meta charset="utf-8"><style>table{border-collapse:collapse}td,th{border:1px solid #000;padding:3px 6px}</style></head><body><h3>REKAPITULASI PERJALANAN DINAS — Desa '+esc(S.cfg.desa)+'</h3><div>Periode '+periodTxt(p.f,p.t)+' · '+rkpStTxt[p.st]+'</div>'+rkpTabel(d,'dt').replace(/(<td class="r">)([\d.]+)(<\/td>)/g,(m,a,v,b)=>a+v.replace(/\./g,'')+b)+'</body></html>';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+h],{type:'application/vnd.ms-excel'}));a.download='Rekap-Perjalanan-Dinas-'+S.cfg.tahun+'.xls';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 PAGES.sppd=function(){
  const tab=tabOf('sppd','dft');
- let h=head('Perjalanan Dinas (SPPD)','Biaya dihitung otomatis dari tujuan, jumlah pelaksana, dan lama perjalanan, dibatasi sisa anggaran. SPPD yang baru direncanakan menjadi anggaran terikat; klik Realisasikan setelah perjalanan dilaksanakan agar tercatat sebagai realisasi kegiatan.',btn('+ SPPD Baru','pdForm()','pri'))+tabsH('sppd',[['dft','Daftar SPPD'],['tuj','Tujuan & Tarif']],'dft');
+ let h=head('Perjalanan Dinas (SPPD)','Biaya dihitung otomatis dari tujuan, jumlah pelaksana, dan lama perjalanan, dibatasi sisa anggaran. SPPD yang baru direncanakan menjadi anggaran terikat; klik Realisasikan setelah perjalanan dilaksanakan agar tercatat sebagai realisasi kegiatan.',btn('+ SPPD Baru','pdForm()','pri'))+tabsH('sppd',[['dft','Daftar SPPD'],['rek','Rekap'],['tuj','Tujuan & Tarif']],'dft');
+ if(tab==='rek')return h+rkpHtml();
  if(tab==='tuj'){
   return h+'<div class="card"><div class="ch"><span>Tujuan &amp; Tarif Perjalanan Dinas</span>'+btn('+ Tambah Tujuan','tujForm()','pri')+'</div><div class="tw"><table class="tbl"><thead><tr><th>Tujuan</th><th>Jenis</th><th class="r">Uang Harian</th><th class="r">Penginapan</th><th class="r">Transport PP</th><th>Rincian Belanja (otomatis di SPPD)</th><th></th></tr></thead><tbody>'+
    (S.tujuan.length?S.tujuan.map(t=>'<tr><td><b>'+esc(t.nama)+'</b></td><td>'+bd(PD_J[t.jenis],t.jenis==='luar'?'info':'mut')+'</td><td class="r">'+rp(t.harian)+'</td><td class="r">'+rp(t.inap)+'</td><td class="r">'+rp(t.transport)+'</td><td>'+pdTujRinc(t)+'</td><td class="r"><button class="btn sm" onclick="tujForm(\''+t.id+'\')">Ubah</button> <button class="btn sm danger" onclick="tujDel(\''+t.id+'\')">×</button></td></tr>').join(''):'<tr><td colspan="7">'+emptyH('Belum ada tujuan. Isi tarif sesuai Peraturan Bupati/Perdes tentang perjalanan dinas.')+'</td></tr>')+'</tbody></table></div></div>';
