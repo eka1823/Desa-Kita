@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b3d2e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>DESaku</title>
+<title>SPJ Desa — Permendagri 20/2018</title>
 <style>
 :root{--bg:#f5f2ea;--card:#ffffff;--soft:#faf8f2;--soft2:#f1ede1;--ink:#16241d;--mut:#6b766f;--line:#e8e3d4;--line2:#d9d3bf;
 --pri:#0d5a42;--pri2:#08402f;--priL:#e1f0e8;--gold:#b8913a;--gold2:#dcb862;--goldL:#fbf4df;
@@ -2122,7 +2122,7 @@ function pdRincOf(x,k){return (k==='i'?x.rincI:k==='t'?x.rincT:'')||x.rincId}
 /* hitung biaya */
 function pdHit(x){
  const t=tujOf(x.tujuanId)||{harian:0,inap:0,transport:0},h=pdHari(x.tglBerangkat,x.tglKembali),mlm=Math.max(0,h-1);
- const rows=(x.orang||[]).map(p=>{const a=rd(t.harian*h),i=p.inap?rd(t.inap*mlm):0,tr=rd(t.transport),l=rd(num(p.lain));if(x.noTrans)return {p,a,i,tr:0,l,jml:a+i+l};return {p,a,i,tr,l,jml:a+i+tr+l}});
+ const rows=(x.orang||[]).map(p=>{const a=rd(t.harian*h),i=p.inap?rd(t.inap*mlm):0,tr=rd(t.transport),l=rd(num(p.lain));if(rd(num(x.carter))>0)return {p,a,i,tr:0,l,jml:a+i+l};return {p,a,i,tr,l,jml:a+i+tr+l}});
  const sum=k=>rows.reduce((q,r)=>q+r[k],0);
  const C=rd(num(x.carter));
  return {t,h,mlm,rows,C,A:sum('a'),I:sum('i'),T:sum('tr'),L:sum('l'),tot:sum('jml')+C,nI:rows.filter(r=>r.i>0).length};
@@ -2133,7 +2133,7 @@ function pdBaris(x){
  const add=(kom,ur,vol,sat,harga)=>{if(vol>0&&harga>0)L.push({rincId:pdRincOf(x,kom),uraian:ur,vol,sat,harga})};
  add('a','Uang harian '+tj.nama+' ('+nm+' orang × '+c.h+' hari)',nm*c.h,'OH',tj.harian);
  add('i','Penginapan '+tj.nama,(x.orang||[]).filter(p=>p.inap).length*c.mlm,'malam',tj.inap);
- if(!x.noTrans)add('t','Transport PP '+tj.nama,nm,'orang',tj.transport);
+ if(!(rd(num(x.carter))>0))add('t','Transport PP '+tj.nama,nm,'orang',tj.transport);
  if(c.C>0)L.push({rincId:x.rincC||x.rincId,uraian:'Carter kendaraan '+(x.carterKet?x.carterKet+' ':'')+'— '+tj.nama,vol:1,sat:'ls',harga:c.C});
  if(c.L)add('a','Biaya lain perjalanan dinas',1,'ls',c.L);
  return L;
@@ -2266,7 +2266,7 @@ function pdRender(){
  F('Tanggal Berangkat *',I('pd_tb',PF.tglBerangkat,'date','onchange="pdSet(\'tglBerangkat\',this.value)"'),'s4')+F('Tanggal Kembali *',I('pd_tk',PF.tglKembali,'date','onchange="pdSet(\'tglKembali\',this.value)"'),'s4')+'<div class="s4"><div class="muted" style="font-size:12px;margin-top:22px" id="pd_info"></div></div>'+
  F('Kegiatan (beban anggaran) *',SEL('pd_keg',[['',pdKegList().length?'— pilih kegiatan —':'— belum ada kegiatan berisi belanja perjalanan dinas —']].concat((pdKegList().length?pdKegList():S.keg).map(k=>[k.id,k.kode+' '+k.nama])),PF.kegId,'onchange="pdKeg(this.value)"'),'s6')+F('Rincian Belanja *',SEL('pd_rinc',pdRincOpts(),PF.rincId,'onchange="pdSet(\'rincId\',this.value)"'),'s6')+
  F('Rincian khusus Penginapan (bila beda)',SEL('pd_ri',pdRincOpts('sama dengan rincian utama'),PF.rincI,'onchange="pdSet(\'rincI\',this.value)"'),'s6')+F('Rincian khusus Transport (bila beda)',SEL('pd_rt',pdRincOpts('sama dengan rincian utama'),PF.rincT,'onchange="pdSet(\'rincT\',this.value)"'),'s6')+F('Sumber tambahan bila anggaran kurang (mis. SiLPA)',SEL('pd_rs',pdRincSumberOpts(),PF.rincS||'','onchange="pdSet(\'rincS\',this.value)"'),'s8')+F('Jumlah diambil (kosong = otomatis)',I('pd_js',PF.jmlS||'','number','oninput="pdSet(\'jmlS\',this.value)"'),'s4')+'</div>'+
- '<div class="sec">Carter Kendaraan (opsional)</div><div class="fg">'+F('Biaya carter (Rp, total)',I('pd_cr',PF.carter||'','number','oninput="pdSet(\'carter\',this.value)"'),'s4')+F('Keterangan',I('pd_crk',PF.carterKet||'','text','onchange="pdSet(\'carterKet\',this.value)" placeholder="mis. mobil PP, 1 unit"'),'s8')+F('Dibebankan ke rincian (boleh kegiatan lain)',SEL('pd_crr',pdRincCarterOpts(),PF.rincC||'','onchange="pdSet(\'rincC\',this.value)"'),'s12')+'<div style="grid-column:1/-1;font-size:13px;cursor:pointer" onclick="if(event.target.tagName!==\'INPUT\')$(\'pd_nt\').click()"><input type="checkbox" id="pd_nt" style="width:auto;display:inline-block;vertical-align:middle;margin:0 6px 0 0" '+(PF.noTrans?'checked':'')+' onchange="pdSet(\'noTrans\',this.checked)"><span style="vertical-align:middle">Tanpa transport per orang (diganti carter)</span></div></div>'+
+ '<div class="sec">Carter Kendaraan (opsional)</div><div class="fg">'+F('Biaya carter (Rp, total)',I('pd_cr',PF.carter||'','number','oninput="pdSet(\'carter\',this.value)"'),'s4')+F('Keterangan',I('pd_crk',PF.carterKet||'','text','onchange="pdSet(\'carterKet\',this.value)" placeholder="mis. mobil PP, 1 unit"'),'s8')+F('Dibebankan ke rincian (boleh kegiatan lain)',SEL('pd_crr',pdRincCarterOpts(),PF.rincC||'','onchange="pdSet(\'rincC\',this.value)"'),'s12')+'<div style="grid-column:1/-1;font-size:12.5px;opacity:.8">Bila biaya carter diisi, transport per orang otomatis tidak dihitung.</div></div>'+
  '<div class="sec">Pelaksana Perjalanan Dinas</div><div class="tw"><table class="items" style="width:100%;min-width:640px"><thead><tr class="muted" style="font-size:12px;text-align:left"><th>Nama *</th><th>Jabatan</th><th style="width:90px">Menginap</th><th style="width:130px">Biaya lain (Rp)</th><th style="width:36px"></th></tr></thead><tbody>'+
  PF.orang.map((p,i)=>'<tr><td>'+I('pd_n'+i,p.nama,'text','list="pdnm" onchange="pdPer('+i+',\'nama\',this.value)"')+'</td><td>'+I('pd_j'+i,p.jab,'text','onchange="pdPer('+i+',\'jab\',this.value)"')+'</td><td style="text-align:center"><input type="checkbox" '+(p.inap?'checked':'')+' onchange="pdPer('+i+',\'inap\',this.checked)"></td><td>'+I('pd_l'+i,p.lain||'','number','oninput="pdPer('+i+',\'lain\',this.value)"')+'</td><td>'+(PF.orang.length>1?'<button class="btn sm danger" onclick="pdDelOrang('+i+')">×</button>':'')+'</td></tr>').join('')+'</tbody></table></div><div style="margin-top:8px">'+btn('+ Tambah Pelaksana','pdAddOrang()','sm')+'</div>'+
  '<div id="pdsum"></div>'+fotoBlock('pf');
