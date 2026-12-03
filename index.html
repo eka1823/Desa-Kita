@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b3d2e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>DESaku</title>
+<title>SPJ Desa — Permendagri 20/2018</title>
 <style>
 :root{--bg:#f5f2ea;--card:#ffffff;--soft:#faf8f2;--soft2:#f1ede1;--ink:#16241d;--mut:#6b766f;--line:#e8e3d4;--line2:#d9d3bf;
 --pri:#0d5a42;--pri2:#08402f;--priL:#e1f0e8;--gold:#b8913a;--gold2:#dcb862;--goldL:#fbf4df;
@@ -1575,8 +1575,8 @@ PAGES.apbdes=function(){
    if(!ks.length)h+='<tr><td colspan="'+(7+nA)+'">'+emptyH('Belum ada kegiatan.')+'</td></tr>';
    ks.forEach(k=>{
     const pg=rk(k.id).reduce((a,r)=>a+rd(r.jumlah),0),rl=rk(k.id).reduce((a,r)=>a+realRinc(r.id,f,t),0),tk0=rk(k.id).reduce((a,r)=>a+terikatRinc(r.id),0);
-    h+='<tr class="grp"><td>'+esc(k.kode)+'</td><td>'+esc(k.nama)+(k.pelId?'<div class="muted" style="font-weight:400;font-size:12px">Pelaksana: '+esc(pelNama(k.pelId))+'</div>':'')+'</td><td></td>'+amtVals(pg,rk(k.id).reduce((a,r)=>a+awalOf(r),0),P,rk(k.id).reduce((a,r)=>a+murniOf(r),0))+'<td class="r">'+rp(rl)+'</td><td class="r">'+rp(tk0)+'</td><td class="r"><b>'+sisaTxt(pg-rl-tk0)+'</b></td><td class="r act"><button class="btn sm" onclick="rincForm(null,\''+k.id+'\')">+ Rincian</button> <button class="btn sm" onclick="kegForm(\''+k.id+'\')">Ubah</button> <button class="btn sm danger" onclick="delKeg(\''+k.id+'\')">Hapus</button></td></tr>';
-    rk(k.id).forEach(r=>{const x=realRinc(r.id,f,t);h+='<tr class="rinc-row" title="Klik baris untuk mengubah rincian" onclick="rincForm(\''+r.id+'\')"><td>'+esc(r.kode)+'</td><td>'+esc(r.uraian)+(r.awal===0?' <span class="bd info">'+(P?'baru':'pos perubahan')+'</span>':'')+'</td><td>'+esc(r.sumber)+'</td>'+amtCells(r,P)+'<td class="r">'+rp(x)+'</td><td class="r">'+rp(terikatRinc(r.id))+'</td><td class="r"><b>'+sisaTxt(rd(r.jumlah)-x-terikatRinc(r.id))+'</b></td><td class="r act" onclick="event.stopPropagation()"><button class="btn sm" title="Sisipkan rincian baru tepat di bawah baris ini" onclick="rincForm(null,\''+k.id+'\',\''+r.id+'\')">+ Sisip</button> <button class="btn sm" title="Naikkan urutan" onclick="rincGeser(\''+r.id+'\',-1)">▲</button><button class="btn sm" title="Turunkan urutan" onclick="rincGeser(\''+r.id+'\',1)">▼</button> <button class="btn sm" onclick="rincForm(\''+r.id+'\')">Ubah</button> <button class="btn sm danger" onclick="delRinc(\''+r.id+'\')">Hapus</button></td></tr>'});
+    h+='<tr class="grp"><td>'+esc(k.kode)+'</td><td>'+esc(k.nama)+(k.pelId?'<div class="muted" style="font-weight:400;font-size:12px">Pelaksana: '+esc(pelNama(k.pelId))+'</div>':'')+'</td><td></td>'+amtVals(pg,rk(k.id).reduce((a,r)=>a+awalOf(r),0),P,rk(k.id).reduce((a,r)=>a+murniOf(r),0))+'<td class="r">'+rp(rl)+'</td><td class="r">'+rp(tk0)+'</td><td class="r"><b>'+sisaTxt(pg-rl-tk0)+'</b></td><td class="r act"><button class="btn sm" onclick="rincForm(null,\''+k.id+'\')">+ Rincian</button> <button class="btn sm" onclick="cetakRabKeg(\''+k.id+'\')">Cetak RAB</button> <button class="btn sm" onclick="kegForm(\''+k.id+'\')">Ubah</button> <button class="btn sm danger" onclick="delKeg(\''+k.id+'\')">Hapus</button></td></tr>';
+    rk(k.id).forEach(r=>{const x=realRinc(r.id,f,t);h+='<tr class="rinc-row" title="Klik baris untuk mengubah rincian" onclick="rincForm(\''+r.id+'\')"><td>'+esc(r.kode)+'</td><td>'+esc(r.uraian)+(r.awal===0?' <span class="bd info">'+(P?'baru':'pos perubahan')+'</span>':'')+'</td><td>'+esc(r.sumber)+'</td>'+amtCells(r,P)+'<td class="r">'+rp(x)+'</td><td class="r">'+rp(terikatRinc(r.id))+'</td><td class="r"><b>'+sisaTxt(rd(r.jumlah)-x-terikatRinc(r.id))+'</b></td><td class="r act" onclick="event.stopPropagation()"><button class="btn sm" title="Sisipkan rincian baru tepat di bawah baris ini" onclick="rincForm(null,\''+k.id+'\',\''+r.id+'\')">+ Sisip</button> <button class="btn sm" title="Naikkan urutan" onclick="rincGeser(\''+r.id+'\',-1)">▲</button><button class="btn sm" title="Turunkan urutan" onclick="rincGeser(\''+r.id+'\',1)">▼</button> <button class="btn sm" title="Uraian rincian RAB (volume, satuan, harga)" onclick="rabForm(\''+r.id+'\')">RAB'+(rabRows(r).length?' ('+rabRows(r).length+')':'')+'</button> <button class="btn sm" onclick="rincForm(\''+r.id+'\')">Ubah</button> <button class="btn sm danger" onclick="delRinc(\''+r.id+'\')">Hapus</button></td></tr>'});
    });
    h+='</tbody></table></div></div>';
   });
@@ -3321,6 +3321,69 @@ function skBoot(){
  document.addEventListener('visibilitychange',()=>{skSinkron()});window.addEventListener('online',()=>skSinkron());
 }
 
+/* ========= URAIAN RINCIAN RAB ========= */
+let RB=null;
+const rabRows=r=>Array.isArray(r.rab)?r.rab:[];
+const rabJml=x=>rd(num(x.vol)*num(x.harga));
+const rabTot=a=>a.reduce((q,x)=>q+rabJml(x),0);
+function rabForm(rid){
+ const r=rincOf(rid);if(!r)return;
+ RB={rid,rows:rabRows(r).map(x=>({id:x.id,uraian:x.uraian||'',vol:x.vol,sat:x.sat||'',harga:x.harga}))};
+ if(!RB.rows.length)RB.rows.push({id:uid(),uraian:'',vol:'',sat:'',harga:''});
+ const k=byId(S.keg,r.kegId)||{};
+ openM('Uraian Rincian RAB','<div class="note" style="margin-bottom:10px"><b>'+esc(r.uraian)+'</b> · '+esc(rincKode(r))+' · '+esc(r.sumber)+'<br><span class="sm9">Kegiatan: '+esc(k.nama||'')+'</span></div><div id="rb_box"></div>',
+  btn('Tempel dari Excel','rabTempel()')+btn('Cetak RAB','rabSimpan(true)')+btn('Batal','closeM()')+btn('Simpan','rabSimpan()','pri'),true);
+ rabRender();
+}
+function rabRender(){
+ const r=rincOf(RB.rid);
+ $('rb_box').innerHTML='<div class="tw"><table class="tbl"><thead><tr><th style="width:34px">No</th><th>Uraian</th><th style="width:80px">Volume</th><th style="width:90px">Satuan</th><th style="width:120px">Harga Satuan</th><th class="r" style="width:120px">Jumlah</th><th style="width:40px"></th></tr></thead><tbody>'+
+  RB.rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><input id="rb_u'+i+'" class="inp" value="'+esc(x.uraian)+'" oninput="RB.rows['+i+'].uraian=this.value"></td><td><input id="rb_v'+i+'" class="inp" inputmode="decimal" value="'+esc(x.vol==null?'':x.vol)+'" oninput="rabIn('+i+')"></td><td><input id="rb_s'+i+'" class="inp" value="'+esc(x.sat)+'" oninput="RB.rows['+i+'].sat=this.value"></td><td><input id="rb_h'+i+'" class="inp" inputmode="numeric" value="'+esc(x.harga==null?'':x.harga)+'" oninput="rabIn('+i+')"></td><td class="r" id="rb_j'+i+'">'+rp(rabJml(x))+'</td><td><button class="btn sm danger" onclick="rabDel('+i+')">×</button></td></tr>').join('')+
+  '</tbody><tfoot><tr><td colspan="5">TOTAL RAB</td><td class="r" id="rb_t"></td><td></td></tr></tfoot></table></div><div style="margin-top:8px">'+btn('+ Tambah Baris','rabAdd()')+'</div><div id="rb_s" class="note" style="margin-top:10px"></div>';
+ rabTotal();
+}
+function rabIn(i){
+ const x=RB.rows[i];x.vol=$('rb_v'+i).value.replace(',','.');x.harga=$('rb_h'+i).value.replace(/[^0-9.\-]/g,'');
+ $('rb_j'+i).textContent=rp(rabJml(x));rabTotal();
+}
+function rabTotal(){
+ const r=rincOf(RB.rid),t=rabTot(RB.rows),p=rd(r.jumlah),d=p-t;
+ $('rb_t').textContent=rp(t);
+ const e=$('rb_s');e.className='note '+(d===0?'ok':'warn');
+ e.innerHTML='Pagu rincian APBDes: <b>Rp '+rp(p)+'</b> · Total RAB: <b>Rp '+rp(t)+'</b> · '+(d===0?'<b>sesuai pagu</b>':d>0?'sisa pagu <b>Rp '+rp(d)+'</b>':'melebihi pagu <b>Rp '+rp(-d)+'</b>');
+}
+function rabAdd(){RB.rows.push({id:uid(),uraian:'',vol:'',sat:'',harga:''});rabRender();const i=RB.rows.length-1;$('rb_u'+i).focus()}
+function rabDel(i){RB.rows.splice(i,1);if(!RB.rows.length)RB.rows.push({id:uid(),uraian:'',vol:'',sat:'',harga:''});rabRender()}
+function rabTempel(){
+ const t=prompt('Tempel dari Excel. Kolom berurutan: Uraian, Volume, Satuan, Harga Satuan (pisah tab), satu baris per item.');
+ if(!t)return;let n=0;
+ const rows=RB.rows.filter(x=>x.uraian||x.vol||x.harga);
+ t.split(/\r?\n/).forEach(l=>{if(!l.trim())return;const c=l.split('\t');const vol=String(c[1]||'').replace(/\./g,'').replace(',','.'),h=String(c[3]||'').replace(/[^0-9]/g,'');if(c.length<2||(isNaN(Number(vol))&&!n))return;rows.push({id:uid(),uraian:(c[0]||'').trim(),vol:vol,sat:(c[2]||'').trim(),harga:h});n++});
+ RB.rows=rows.length?rows:[{id:uid(),uraian:'',vol:'',sat:'',harga:''}];rabRender();toast(n+' baris ditempel','ok');
+}
+function rabSimpan(cetak){
+ const r=rincOf(RB.rid);if(!r)return;
+ const rows=RB.rows.filter(x=>String(x.uraian).trim()||num(x.vol)||num(x.harga)).map(x=>({id:x.id,uraian:String(x.uraian).trim(),vol:num(x.vol),sat:String(x.sat).trim(),harga:rd(x.harga)}));
+ if(rows.some(x=>!x.uraian))return toast('Ada baris tanpa uraian','err');
+ r.rab=rows;save();const id=r.id;closeM();R();toast('RAB tersimpan','ok');
+ if(cetak===true)cetakRab(id);
+}
+function docRab(list,judul){
+ const th=S.cfg.tahun;let n=0,G=0,PG=0,h='<table class="dt">'+dth([['No','34px'],['Uraian',''],['Volume','62px'],['Satuan','62px'],['Harga Satuan (Rp)','100px'],['Jumlah (Rp)','104px']])+'<tbody>';
+ list.forEach(r=>{
+  const rw=rabRows(r),t=rabTot(rw);G+=t;PG+=rd(r.jumlah);
+  h+='<tr class="g2"><td colspan="5">'+esc(rincKode(r))+' — '+esc(r.uraian)+' <span class="sm9">['+esc(r.sumber)+']</span></td><td class="r">'+rp(r.jumlah)+'</td></tr>';
+  rw.forEach((x,i)=>{h+='<tr><td class="c">'+(i+1)+'</td><td>'+esc(x.uraian)+'</td><td class="r">'+String(x.vol).replace('.',',')+'</td><td class="c">'+esc(x.sat)+'</td><td class="r">'+rp(x.harga)+'</td><td class="r">'+rp(rabJml(x))+'</td></tr>'});
+  h+='<tr class="b"><td colspan="5">Jumlah RAB</td><td class="r">'+rp(t)+'</td></tr>';
+  if(t!==rd(r.jumlah))h+='<tr><td colspan="5" class="sm9">'+(rd(r.jumlah)-t>0?'Sisa pagu':'Melebihi pagu')+'</td><td class="r sm9">'+rp(Math.abs(rd(r.jumlah)-t))+'</td></tr>';
+ });
+ if(list.length>1)h+='<tr class="b"><td colspan="5">TOTAL RAB</td><td class="r">'+rp(G)+'</td></tr>';
+ h+='</tbody></table>';
+ const k=byId(S.keg,list[0].kegId)||{},one=list.every(r=>r.kegId===list[0].kegId),b=one?(S.bidang.find(x=>x.id===k.bidId)||{}):{};
+ return sh(kop()+dTitle(judul||'Rincian Rencana Anggaran Biaya (RAB)')+'<div class="dno">Tahun Anggaran '+esc(th)+(one&&k.nama?'<br>Kegiatan: '+esc(k.kode||'')+' '+esc(k.nama):'')+'</div>'+h+sig([{pre:'Mengetahui,',...pej.kades()},{pre:'&nbsp;',...pej.bend()}],today()));
+}
+function cetakRab(rid){const r=rincOf(rid);if(!r)return;if(!rabRows(r).length)return toast('Belum ada uraian RAB pada rincian ini','err');showDoc(docRab([r]),{title:'RAB · '+r.uraian})}
+function cetakRabKeg(kid){const ls=S.rinc.filter(r=>r.kegId===kid&&rabRows(r).length);if(!ls.length)return toast('Belum ada uraian RAB pada kegiatan ini','err');showDoc(docRab(ls),{title:'RAB Kegiatan'})}
 /* ========= LOGIN & PENGGUNA ========= */
 let U={users:[],rec:null},AUTH=null,AKUN_BOOT=false;
 const AKUN_KEY=KEY+'_akun',SESI_KEY=KEY+'_sesi',GAGAL_KEY=KEY+'_lgnf';
