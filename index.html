@@ -326,6 +326,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea{back
    <hr>
    <a data-p="pustaka" onclick="go('pustaka')"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Pustaka Dokumen</a>
    <a data-p="set" onclick="go('set')"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pengaturan &amp; Cadangan</a>
+   <a data-p="usr" onclick="go('usr')"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Pengguna &amp; Login</a>
   </nav>
   <div class="sidef"><div id="sidef"></div><select id="zsel" class="zsel" onchange="setZoom(this.value)" title="Ukuran tampilan"><option value="0.7">Tampilan 70%</option><option value="0.8">Tampilan 80%</option><option value="0.9">Tampilan 90%</option><option value="1">Tampilan 100%</option><option value="1.1">Tampilan 110%</option></select><button id="thbtn" onclick="toggleTheme()">🌙 Mode Gelap</button></div>
  </aside>
@@ -442,7 +443,8 @@ function sppUrutkan(){
    if(s.noBayar&&(s.noBayar===String(lama).replace('SPP','BKT')||/^\d+\/BKT\/.+\/[IVX]+\/\d{4}$/.test(s.noBayar)))s.noBayar=s.no.replace('/SPP/','/BKT/')});
  (S.mut||[]).forEach(m=>{if(!m.sppId||!/^Otomatis untuk belanja/.test(m.ket||''))return;const s=S.spp.find(x=>x.id===m.sppId);if(s)m.ket='Otomatis untuk belanja '+s.no});
 }
-function save(){sppUrutkan();rev++;LC=null;try{localStorage.setItem(KEY,JSON.stringify(S));memOnly=false}catch(e){memOnly=true;toast('Penyimpanan browser gagal/penuh — segera unduh cadangan JSON','err')}}
+let AKUN_RO=false,SK_AP=0;
+function save(){if(AKUN_RO&&!SK_AP)return;sppUrutkan();rev++;LC=null;try{localStorage.setItem(KEY,JSON.stringify(S));memOnly=false}catch(e){memOnly=true;toast('Penyimpanan browser gagal/penuh — segera unduh cadangan JSON','err')}}
 function toast(m,t){const d=document.createElement('div');d.className='toast '+(t||'');d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),t==='err'?6000:3200)}
 const byId=(a,id)=>a.find(x=>x.id===id);
 const sumB=a=>a.reduce((s,x)=>s+rd(x),0);
@@ -554,14 +556,15 @@ function initSide(){try{if(localStorage.getItem('spj_side')==='0')document.body.
 /* MODE ANGGARAN: aplikasi hanya untuk perencanaan & perhitungan anggaran APBDes (tanpa SPP/kas/pajak/laporan SPJ).
    Ubah ke false untuk mengaktifkan kembali seluruh menu. Data lama tidak dihapus. */
 const BUDGET_ONLY=false;
-const HIDE_PAGES=['belanja'];
-const PAGES_OK=['dash','apbdes','real','dtt','cek','sppd','pustaka','terima','pajak','kas','buku','lap','spj','set'];
+const HIDE_PAGES=['belanja','set','usr'];
+const PAGES_OK=['dash','apbdes','real','dtt','cek','sppd','pustaka','terima','pajak','kas','buku','lap','spj','set','usr'];
 function R(){
  if(HIDE_PAGES.includes(UI.page))UI.page='dash';
  document.querySelectorAll('#nav a').forEach(a=>{a.style.display=HIDE_PAGES.includes(a.dataset.p)?'none':''});
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===UI.page));
  try{$('main').innerHTML=PAGES[UI.page]()}catch(e){$('main').innerHTML='<div class="note err">Terjadi kesalahan menampilkan halaman: '+esc(e.message)+'</div>';console.error(e)}
  $('sidef').innerHTML='TA '+esc(S.cfg.tahun)+' · Desa '+esc(S.cfg.desa)+(memOnly?'<br><b style="color:#ffb4ab">⚠ Penyimpanan browser tidak aktif</b>':'');
+ akunBar();
 }
 function applyTheme(t){document.documentElement.setAttribute('data-theme',t);const b=$('thbtn');if(b)b.textContent=t==='dark'?'☀️ Mode Terang':'🌙 Mode Gelap'}
 function toggleTheme(){const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(t);try{localStorage.setItem('spj_theme',t)}catch(e){}}
@@ -3189,7 +3192,7 @@ async function skApi(aksi,q,lama){
  if(aksi==='berkasAmbil'){const o=skCekJawab(await skDbReq('berkas/'+q.nama,'GET',undefined,lama));let s='';for(let i=0;o&&o['p'+i];i++)s+=o['p'+i];return {isi:s}}
 }
 /* seluruh tahun anggaran; tahun yang sedang dibuka boleh berbeda di tiap perangkat */
-function skBundel(){const t=Object.assign({},arsipAll());t[String(S.cfg.tahun)]=S;return JSON.parse(JSON.stringify({tahun:t}))}
+function skBundel(){const t=Object.assign({},arsipAll());t[String(S.cfg.tahun)]=S;return JSON.parse(JSON.stringify({tahun:t,akun:{users:U.users,rec:U.rec}}))}
 function skSama(a,b){
  if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
  const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>Object.prototype.hasOwnProperty.call(b,x)&&skSama(a[x],b[x]));
@@ -3219,12 +3222,13 @@ function skNomorKembar(){
  const n=(S.sppd||[]).map(x=>x.no);const d=n.find((x,i)=>n.indexOf(x)!==i);if(d)toast('Ada nomor SPPD kembar: '+d+' — ubah salah satunya di menu Perjalanan Dinas','err');
 }
 function skTerapkan(bundel){
+ if(bundel.akun&&typeof akunTerapkan==='function')akunTerapkan(bundel.akun);
  const ys=Object.keys(bundel.tahun).sort();if(!ys.length)return;
  let y=String(S.cfg.tahun);if(!bundel.tahun[y])y=ys[ys.length-1];
  arsipYears().forEach(a=>{if(a===y||!bundel.tahun[a])localStorage.removeItem(arsipKey(a))});
  ys.forEach(a=>{if(a!==y)localStorage.setItem(arsipKey(a),JSON.stringify(bundel.tahun[a]))});
  const o=JSON.parse(JSON.stringify(bundel.tahun[y]));
- S=Object.assign(DEF(),o);S.cfg=Object.assign(DEF().cfg,o.cfg);S.cfg.tahun=+y;LC=null;migrate();skNomorKembar();save();R();
+ S=Object.assign(DEF(),o);S.cfg=Object.assign(DEF().cfg,o.cfg);S.cfg.tahun=+y;LC=null;migrate();skNomorKembar();SK_AP=1;try{save()}finally{SK_AP=0}R();
 }
 /* jangan mengganti data saat pengguna sedang mengisi sesuatu */
 const skSibuk=()=>!!document.querySelector('.ov')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||(UI.page==='set'&&SK_FORM);
@@ -3317,10 +3321,211 @@ function skBoot(){
  document.addEventListener('visibilitychange',()=>{skSinkron()});window.addEventListener('online',()=>skSinkron());
 }
 
+/* ========= LOGIN & PENGGUNA ========= */
+let U={users:[],rec:null},AUTH=null,AKUN_BOOT=false;
+const AKUN_KEY=KEY+'_akun',SESI_KEY=KEY+'_sesi',GAGAL_KEY=KEY+'_lgnf';
+const ROLES={admin:'Admin',operator:'Operator',pembaca:'Pembaca'};
+const ROLE_INFO={admin:'Semua menu: Pengaturan, Pengguna, cadangan, sinkron, tahun anggaran baru.',operator:'Input, ubah, dan cetak data. Tanpa menu Pengaturan dan Pengguna, tanpa hapus-semua/pulihkan/tahun baru.',pembaca:'Hanya melihat dan mencetak. Tidak dapat mengubah data.'};
+const akunAktif=()=>U.users.length>0;
+const peran=()=>akunAktif()?(AUTH?AUTH.role:'pembaca'):'admin';
+const akunBisaAdmin=()=>peran()==='admin';
+const cryptoOk=()=>!!(window.crypto&&crypto.subtle);
+const b64e=u=>btoa(String.fromCharCode.apply(null,Array.from(u)));
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rndB64=n=>b64e(crypto.getRandomValues(new Uint8Array(n)));
+async function hashPw(pw,salt,iter){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ return b64e(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64d(salt),iterations:iter},k,256)));
+}
+async function buatSandi(pw){const salt=rndB64(16),iter=150000;return {salt,iter,hash:await hashPw(pw,salt,iter)}}
+const samaStr=(a,b)=>{a=String(a);b=String(b);if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+function kodePulihBaru(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(16));let s='';r.forEach((x,i)=>{s+=A[x%A.length];if(i%4===3&&i<15)s+='-'});return s}
+function akunLoad(){try{const o=JSON.parse(localStorage.getItem(AKUN_KEY)||'null');if(o&&Array.isArray(o.users))U={users:o.users,rec:o.rec||null}}catch(e){}}
+function akunSave(){try{localStorage.setItem(AKUN_KEY,JSON.stringify(U))}catch(e){toast('Akun gagal disimpan di browser','err')}rev++}
+/* sesi */
+function akunSesiSet(u,ingat){const s=JSON.stringify({u:u.id,h:String(u.hash).slice(0,12),exp:Date.now()+(ingat?30:1)*864e5});try{localStorage.removeItem(SESI_KEY);sessionStorage.removeItem(SESI_KEY);(ingat?localStorage:sessionStorage).setItem(SESI_KEY,s)}catch(e){}}
+function akunSesiGet(){for(const st of [sessionStorage,localStorage]){try{const o=JSON.parse(st.getItem(SESI_KEY)||'null');if(!o)continue;const u=U.users.find(x=>x.id===o.u);if(u&&u.aktif&&String(u.hash).slice(0,12)===o.h&&o.exp>Date.now())return u}catch(e){}}return null}
+function akunSesiHapus(){try{localStorage.removeItem(SESI_KEY);sessionStorage.removeItem(SESI_KEY)}catch(e){}}
+function akunSesiPerbarui(){if(!AUTH)return;let ingat=false;try{ingat=!!localStorage.getItem(SESI_KEY)}catch(e){}akunSesiSet(AUTH,ingat)}
+/* batas percobaan */
+function gagalGet(k){try{return (JSON.parse(localStorage.getItem(GAGAL_KEY)||'{}'))[k]||{n:0,until:0}}catch(e){return {n:0,until:0}}}
+function gagalSet(k,o){try{const a=JSON.parse(localStorage.getItem(GAGAL_KEY)||'{}');if(o)a[k]=o;else delete a[k];localStorage.setItem(GAGAL_KEY,JSON.stringify(a))}catch(e){}}
+function gagalCatat(k){const g=gagalGet(k);g.n++;if(g.n>=5)g.until=Date.now()+Math.min(600,30*Math.pow(2,g.n-5))*1000;gagalSet(k,g)}
+const gagalTunggu=k=>{const g=gagalGet(k);return g.until>Date.now()?Math.ceil((g.until-Date.now())/1000):0};
+/* peran -> menu & penyimpanan */
+function akunPeran(){
+ AKUN_RO=akunAktif()&&peran()==='pembaca';
+ const adm=peran()==='admin';
+ ['set','usr'].forEach(p=>{const i=HIDE_PAGES.indexOf(p);if(adm&&i>=0)HIDE_PAGES.splice(i,1);if(!adm&&i<0)HIDE_PAGES.push(p)});
+ document.body.classList.toggle('ro',AKUN_RO);
+}
+function akunBar(){
+ let e=$('akunbar');
+ if(!akunAktif()||!AUTH){if(e)e.remove();return}
+ if(!e){e=document.createElement('div');e.id='akunbar';$('sidef').parentNode.insertBefore(e,$('sidef'))}
+ e.innerHTML='<div class="ab-n">👤 <b>'+esc(AUTH.nama)+'</b><small>'+esc(ROLES[AUTH.role]||'')+' · '+esc(AUTH.user)+'</small></div><div class="ab-b"><button onclick="akunSaya()">Akun Saya</button><button onclick="akunKeluar()">Keluar</button></div>';
+}
+function akunMulai(){
+ akunPeran();R();
+ if(!AKUN_BOOT){AKUN_BOOT=true;skBoot()}
+}
+function akunBoot(){
+ akunLoad();AUTH=akunSesiGet();
+ if(akunAktif()&&!AUTH){lgnTampil();return}
+ akunMulai();
+}
+/* layar login */
+function lgnPesan(m){const e=$('lg_m');if(e){e.textContent=m;e.style.display=m?'block':'none'}}
+function lgnTampil(){
+ closeM();closeDoc();$('main').innerHTML='';
+ let e=$('lgn');if(!e){e=document.createElement('div');e.id='lgn';document.body.appendChild(e)}
+ e.innerHTML='<div class="lgc"><div class="lge">SD</div><h1>SPJ Desa</h1><p>Pemerintah Desa '+esc(S.cfg.desa)+'</p>'+
+  '<div id="lg_m" class="lgm" style="display:none"></div>'+
+  '<label class="f"><span>Nama pengguna</span><input id="lg_u" autocomplete="username" autocapitalize="none" spellcheck="false" onkeydown="if(event.key===\'Enter\')$(\'lg_p\').focus()"></label>'+
+  '<label class="f"><span>Kata sandi</span><input id="lg_p" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')lgnMasuk()"></label>'+
+  '<div class="lgo"><label><input type="checkbox" onchange="$(\'lg_p\').type=this.checked?\'text\':\'password\'"> Tampilkan sandi</label><label><input type="checkbox" id="lg_i"> Tetap masuk (30 hari)</label></div>'+
+  '<button id="lg_b" class="btn pri" onclick="lgnMasuk()">Masuk</button>'+
+  '<a class="lgl" onclick="lgnLupa()">Lupa kata sandi?</a></div>';
+ document.body.classList.add('lock');
+ setTimeout(()=>{const x=$('lg_u');x&&x.focus()},50);
+}
+async function lgnMasuk(){
+ if(!cryptoOk())return lgnPesan('Login butuh sambungan aman (https). Buka aplikasi lewat alamat https:// yang biasa.');
+ const usr=v('lg_u').trim().toLowerCase(),pw=v('lg_p'),ingat=$('lg_i').checked;
+ if(!usr||!pw)return lgnPesan('Isi nama pengguna dan kata sandi');
+ const w=gagalTunggu(usr);if(w)return lgnPesan('Terlalu banyak percobaan salah. Coba lagi dalam '+w+' detik.');
+ $('lg_b').disabled=true;lgnPesan('');
+ const u=U.users.find(x=>x.user===usr),dm={salt:'AAAAAAAAAAAAAAAAAAAAAA==',iter:150000,hash:''};
+ let ok=false;
+ try{const h=await hashPw(pw,(u||dm).salt,(u||dm).iter);ok=!!u&&samaStr(h,u.hash)}catch(e){}
+ $('lg_b').disabled=false;
+ if(!ok){gagalCatat(usr);return lgnPesan('Nama pengguna atau kata sandi salah')}
+ if(!u.aktif)return lgnPesan('Akun ini dinonaktifkan. Hubungi Admin.');
+ gagalSet(usr,null);AUTH=u;akunSesiSet(u,ingat);
+ if(!u.last||Date.now()-new Date(u.last)>36e5){u.last=new Date().toISOString();akunSave()}
+ $('lgn').remove();document.body.classList.remove('lock');akunMulai();
+}
+function akunKeluar(){akunSesiHapus();AUTH=null;akunPeran();const b=$('akunbar');if(b)b.remove();lgnTampil()}
+/* kode pemulihan */
+function akunKodeModal(kode,judul){
+ openM('Kode Pemulihan','<div class="note warn" style="margin-bottom:12px">'+(judul||'Simpan kode ini baik-baik (catat di kertas, simpan di tempat aman).')+'<br>Kode ini <b>tidak akan ditampilkan lagi</b>. Dipakai bila semua Admin lupa kata sandi.</div><div style="font:700 24px/1.3 monospace;letter-spacing:2px;text-align:center;padding:16px;border:2px dashed var(--gold);border-radius:12px;background:var(--goldL);user-select:all" id="kp_k">'+esc(kode)+'</div>',
+  btn('Salin','try{navigator.clipboard.writeText($(\'kp_k\').textContent);toast(\'Kode disalin\',\'ok\')}catch(e){toast(\'Salin manual\',\'err\')}')+btn('Sudah saya simpan','closeM()','pri'));
+}
+async function akunKodeBaru(){
+ if(!akunBisaAdmin()||!cryptoOk())return;
+ if(!await ask('Buat kode pemulihan baru? Kode lama tidak berlaku lagi.','Buat kode baru'))return;
+ const k=kodePulihBaru();U.rec=await buatSandi(k.replace(/-/g,''));akunSave();akunKodeModal(k,'Kode pemulihan baru:');
+}
+function lgnLupa(){
+ openM('Lupa Kata Sandi','<div class="note" style="margin-bottom:12px">Masukkan nama pengguna <b>Admin</b> dan <b>kode pemulihan</b> yang diberikan saat login diaktifkan. Pengguna lain: minta Admin mengganti kata sandinya.</div><div class="fg">'+F('Nama pengguna Admin',I('lp_u','','text','autocapitalize="none"'),'s12')+F('Kode pemulihan',I('lp_k','','text','autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX"'),'s12')+F('Kata sandi baru',I('lp_p','','password','autocomplete="new-password"'),'s6')+F('Ulangi kata sandi baru',I('lp_p2','','password','autocomplete="new-password"'),'s6')+'</div>',btn('Batal','closeM()')+btn('Ganti Kata Sandi','akunPulih()','pri'));
+}
+async function akunPulih(){
+ if(!cryptoOk())return toast('Butuh sambungan aman (https)','err');
+ const usr=v('lp_u').trim().toLowerCase(),kode=v('lp_k').toUpperCase().replace(/[^A-Z0-9]/g,''),p=v('lp_p'),p2=v('lp_p2'),gk='_pulih';
+ const w=gagalTunggu(gk);if(w)return toast('Terlalu banyak percobaan. Coba lagi dalam '+w+' detik','err');
+ const u=U.users.find(x=>x.user===usr&&x.role==='admin'&&x.aktif);
+ let ok=false;try{ok=!!u&&!!U.rec&&samaStr(await hashPw(kode,U.rec.salt,U.rec.iter),U.rec.hash)}catch(e){}
+ if(!ok){gagalCatat(gk);return toast('Nama pengguna Admin atau kode pemulihan salah','err')}
+ if(p.length<6)return toast('Kata sandi minimal 6 karakter','err');if(p!==p2)return toast('Ulangi kata sandi tidak sama','err');
+ Object.assign(u,await buatSandi(p));const k=kodePulihBaru();U.rec=await buatSandi(k.replace(/-/g,''));akunSave();gagalSet(gk,null);gagalSet(usr,null);
+ closeM();akunKodeModal(k,'Kata sandi sudah diganti. Kode pemulihan lama tidak berlaku — simpan kode baru ini:');lgnPesan('');toast('Kata sandi diganti. Silakan masuk.','ok');
+}
+/* aktifkan login: Admin pertama */
+function cekAkunForm(nama,usr,p,p2,wajibSandi){
+ if(!nama)return 'Nama lengkap wajib diisi';
+ if(!/^[a-z0-9._-]{3,20}$/.test(usr))return 'Nama pengguna 3–20 karakter: huruf kecil, angka, titik, strip';
+ if(wajibSandi||p||p2){if(p.length<6)return 'Kata sandi minimal 6 karakter';if(p!==p2)return 'Ulangi kata sandi tidak sama'}
+ return '';
+}
+async function akunSetup(){
+ if(akunAktif())return;if(!cryptoOk())return toast('Login butuh sambungan aman (https)','err');
+ const nama=v('ak_n').trim(),usr=v('ak_u').trim().toLowerCase(),p=v('ak_p'),p2=v('ak_p2'),er=cekAkunForm(nama,usr,p,p2,true);if(er)return toast(er,'err');
+ const o=Object.assign({id:uid(),nama,user:usr,role:'admin',aktif:true,buat:new Date().toISOString(),last:new Date().toISOString()},await buatSandi(p));
+ const k=kodePulihBaru();U={users:[o],rec:await buatSandi(k.replace(/-/g,''))};akunSave();AUTH=o;akunSesiSet(o,false);akunPeran();R();akunKodeModal(k,'Login aktif. Anda masuk sebagai Admin.');
+}
+/* halaman Pengguna */
+PAGES.usr=function(){
+ if(!akunAktif())return head('Pengguna & Login','Aktifkan login supaya aplikasi meminta nama pengguna dan kata sandi.')+
+  '<div class="card"><div class="ch">Aktifkan Login — buat akun Admin pertama</div><div class="cb"><div class="note" style="margin-bottom:12px">Saat ini aplikasi terbuka tanpa login. Setelah akun Admin dibuat, perangkat ini dan semua perangkat yang tersinkron akan meminta login. Anda mendapat <b>kode pemulihan</b> — simpan baik-baik.</div><div class="fg">'+
+  F('Nama lengkap *',I('ak_n','','text'),'s6')+F('Nama pengguna *',I('ak_u','','text','autocapitalize="none" autocomplete="off"'),'s6','Huruf kecil/angka, 3–20 karakter')+F('Kata sandi *',I('ak_p','','password','autocomplete="new-password"'),'s6','Minimal 6 karakter')+F('Ulangi kata sandi *',I('ak_p2','','password','autocomplete="new-password"'),'s6')+
+  '</div><div style="margin-top:14px">'+btn('Aktifkan Login','akunSetup()','pri')+'</div></div></div>';
+ const tgl=s=>{try{return s?new Date(s).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'-'}catch(e){return '-'}};
+ return head('Pengguna & Login','Kelola akun yang boleh memakai aplikasi ini.',btn('+ Tambah Pengguna','akunForm()','pri'))+
+ '<div class="card"><div class="ch">Daftar Pengguna</div><div class="cb"><div class="tw"><table class="tbl">'+dth([['Nama',''],['Nama pengguna','120px'],['Peran','90px'],['Status','80px'],['Terakhir masuk','140px'],['','150px']])+'<tbody>'+
+ U.users.map(u=>'<tr><td><b>'+esc(u.nama)+'</b>'+(AUTH&&u.id===AUTH.id?' <span class="sm9">(Anda)</span>':'')+'</td><td>'+esc(u.user)+'</td><td>'+bd(esc(ROLES[u.role]||u.role),u.role==='admin'?'info':u.role==='operator'?'ok':'mut')+'</td><td>'+(u.aktif?bd('Aktif','ok'):bd('Nonaktif','mut'))+'</td><td>'+esc(tgl(u.last))+'</td><td class="aksi"><button class="btn sm" onclick="akunForm(\''+u.id+'\')">Ubah</button>'+(AUTH&&u.id===AUTH.id?'':'<button class="btn sm danger" onclick="akunHapus(\''+u.id+'\')">Hapus</button>')+'</td></tr>').join('')+
+ '</tbody></table></div></div></div>'+
+ '<div class="card" style="margin-top:14px"><div class="ch">Peran</div><div class="cb"><div class="tw"><table class="tbl">'+dth([['Peran','110px'],['Hak akses','']])+'<tbody>'+Object.keys(ROLES).map(r=>'<tr><td><b>'+ROLES[r]+'</b></td><td>'+ROLE_INFO[r]+'</td></tr>').join('')+'</tbody></table></div></div></div>'+
+ '<div class="card" style="margin-top:14px"><div class="ch">Keamanan</div><div class="cb"><div class="note">Kata sandi disimpan terenkripsi (tidak bisa dibaca kembali). Akun ikut tersinkron ke perangkat lain bila sinkron online aktif. <b>Perbarui semua perangkat</b> ke versi ini agar login berlaku di semua. Login ini mencegah pemakaian sembarangan; data tetap tersimpan di perangkat dan Firebase milik Anda, jadi jaga juga akun Firebase dan file cadangan JSON.</div><div style="margin-top:12px">'+btn('Buat Kode Pemulihan Baru','akunKodeBaru()')+'</div></div></div>';
+};
+function akunForm(id){
+ const o=id?U.users.find(x=>x.id===id):{nama:'',user:'',role:'operator',aktif:true};if(!o)return;
+ openM(id?'Ubah Pengguna':'Tambah Pengguna','<div class="fg">'+F('Nama lengkap *',I('ak_n',o.nama,'text'),'s6')+F('Nama pengguna *',I('ak_u',o.user,'text','autocapitalize="none" autocomplete="off"'),'s6','Huruf kecil/angka, 3–20 karakter')+
+  F('Peran',SEL('ak_r',Object.keys(ROLES).map(r=>[r,ROLES[r]]),o.role),'s6')+F('Status',SEL('ak_a',[['1','Aktif'],['0','Nonaktif']],o.aktif?'1':'0'),'s6')+
+  F(id?'Kata sandi baru':'Kata sandi *',I('ak_p','','password','autocomplete="new-password"'),'s6',id?'Kosongkan bila tidak diganti':'Minimal 6 karakter')+F('Ulangi kata sandi',I('ak_p2','','password','autocomplete="new-password"'),'s6')+'</div>',
+  btn('Batal','closeM()')+btn('Simpan','akunSimpanForm(\''+(id||'')+'\')','pri'));
+}
+async function akunSimpanForm(id){
+ if(!akunBisaAdmin()||!cryptoOk())return;
+ const nama=v('ak_n').trim(),usr=v('ak_u').trim().toLowerCase(),role=v('ak_r'),p=v('ak_p'),p2=v('ak_p2'),aktif=v('ak_a')==='1',old=id?U.users.find(x=>x.id===id):null;
+ const er=cekAkunForm(nama,usr,p,p2,!old);if(er)return toast(er,'err');
+ if(!ROLES[role])return;
+ if(U.users.some(x=>x.user===usr&&x.id!==id))return toast('Nama pengguna sudah dipakai','err');
+ if(U.users.filter(x=>x.aktif&&x.role==='admin'&&x.id!==id).length+((role==='admin'&&aktif)?1:0)<1)return toast('Harus ada minimal satu Admin yang aktif','err');
+ if(old&&AUTH&&old.id===AUTH.id&&!aktif)return toast('Akun yang sedang dipakai tidak bisa dinonaktifkan','err');
+ const o=old||{id:uid(),buat:new Date().toISOString()};
+ Object.assign(o,{nama,user:usr,role,aktif});if(p)Object.assign(o,await buatSandi(p));
+ if(!old)U.users.push(o);
+ akunSave();if(AUTH&&o.id===AUTH.id){AUTH=o;akunSesiPerbarui()}
+ closeM();akunPeran();R();toast('Pengguna tersimpan','ok');
+}
+async function akunHapus(id){
+ if(!akunBisaAdmin())return;const u=U.users.find(x=>x.id===id);if(!u)return;
+ if(AUTH&&u.id===AUTH.id)return toast('Akun yang sedang dipakai tidak bisa dihapus','err');
+ if(u.role==='admin'&&U.users.filter(x=>x.aktif&&x.role==='admin'&&x.id!==id).length<1)return toast('Harus ada minimal satu Admin yang aktif','err');
+ if(!await ask('Hapus pengguna "'+u.nama+'" ('+u.user+')?','Hapus',true))return;
+ U.users=U.users.filter(x=>x.id!==id);akunSave();R();toast('Pengguna dihapus','ok');
+}
+/* akun saya */
+function akunSaya(){
+ if(!AUTH)return;
+ openM('Akun Saya','<div style="margin-bottom:12px"><b>'+esc(AUTH.nama)+'</b><br><span class="sm9">'+esc(AUTH.user)+' · '+esc(ROLES[AUTH.role])+'</span></div><div class="sec">Ganti Kata Sandi</div><div class="fg">'+F('Kata sandi lama',I('as_o','','password','autocomplete="current-password"'),'s12')+F('Kata sandi baru',I('as_p','','password','autocomplete="new-password"'),'s6','Minimal 6 karakter')+F('Ulangi kata sandi baru',I('as_p2','','password','autocomplete="new-password"'),'s6')+'</div>',
+  btn('Keluar','closeM();akunKeluar()')+btn('Tutup','closeM()')+btn('Simpan Kata Sandi','akunGanti()','pri'));
+}
+async function akunGanti(){
+ if(!AUTH||!cryptoOk())return;const o=v('as_o'),p=v('as_p'),p2=v('as_p2');
+ if(!o)return toast('Isi kata sandi lama','err');if(p.length<6)return toast('Kata sandi baru minimal 6 karakter','err');if(p!==p2)return toast('Ulangi kata sandi tidak sama','err');
+ const w=gagalTunggu(AUTH.user);if(w)return toast('Terlalu banyak percobaan. Coba lagi dalam '+w+' detik','err');
+ let ok=false;try{ok=samaStr(await hashPw(o,AUTH.salt,AUTH.iter),AUTH.hash)}catch(e){}
+ if(!ok){gagalCatat(AUTH.user);return toast('Kata sandi lama salah','err')}
+ Object.assign(AUTH,await buatSandi(p));akunSave();akunSesiPerbarui();closeM();toast('Kata sandi diganti','ok');
+}
+/* setelah data akun datang dari sinkron */
+function akunTerapkan(a){
+ U.users=Array.isArray(a.users)?a.users:[];U.rec=a.rec||null;
+ try{localStorage.setItem(AKUN_KEY,JSON.stringify(U))}catch(e){}
+ if(!akunAktif()){if(AUTH){AUTH=null;akunSesiHapus()}akunPeran();const l=$('lgn');if(l){l.remove();document.body.classList.remove('lock');R()}return}
+ if(!AUTH)return;
+ const u=U.users.find(x=>x.id===AUTH.id);
+ if(!u||!u.aktif||String(u.hash).slice(0,12)!==String(AUTH.hash).slice(0,12)){akunKeluar();lgnPesan('Sesi berakhir: akun diubah atau dinonaktifkan. Silakan masuk lagi.');return}
+ AUTH=u;akunPeran();
+}
+/* pembatasan peran */
+['resetAll','demoLoad','importJSON','tahunBaruForm','tahunBaruOk','skSambung'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){if(akunAktif()&&!akunBisaAdmin()){toast('Hanya Admin yang boleh melakukan ini','err');return}return f.apply(this,arguments)}});
+document.addEventListener('click',e=>{
+ if(!AKUN_RO)return;
+ const el=e.target.closest&&e.target.closest('button,[onclick],input[type=file],label');
+ if(!el)return;
+ if(el.tagName==='LABEL'&&!el.querySelector('input[type=file]'))return;
+ const oc=(el.getAttribute('onclick')||''),tx=(el.textContent||'').trim();
+ if(/^\s*(go|setTab|toggleNav|toggleTheme|setZoom|closeM|closeDoc|akun|lgn|cetak|pdCetak|showDoc|window\.print|print|rkp|urk|nav)/i.test(oc)||/^(Cetak|Unduh|Tutup|Keluar|Akun Saya|Lihat|×)/i.test(tx)){if(!/^\s*(akunHapus|akunForm|akunSimpan)/.test(oc))return}
+ e.stopPropagation();e.preventDefault();toast('Akun Pembaca hanya dapat melihat dan mencetak','err');
+},true);
+const akunCss=document.createElement('style');akunCss.id='css-akun';akunCss.textContent='#lgn{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:linear-gradient(160deg,#041f17,#09392a 55%,#0d5a42)}.lgc{background:var(--card);color:var(--ink);border-radius:22px;width:380px;max-width:100%;padding:30px 26px 24px;box-shadow:0 28px 80px rgba(0,0,0,.45);text-align:center}.lgc h1{font-size:24px;margin:10px 0 2px}.lgc p{margin:0 0 16px;color:var(--mut);font-size:13px}.lge{width:56px;height:56px;margin:0 auto;border-radius:17px;display:grid;place-items:center;font:700 22px var(--serif);color:#3b2a05;background:linear-gradient(135deg,#f0d489,#b8913a)}.lgc .f{display:block;text-align:left;margin-bottom:12px}.lgc .f span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}.lgc input:not([type=checkbox]){width:100%}.lgo{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:2px 0 14px}.lgo label{display:flex;gap:5px;align-items:center;cursor:pointer}.lgc .btn.pri{width:100%;justify-content:center;padding:12px}.lgl{display:inline-block;margin-top:14px;font-size:12.5px;color:var(--pri);cursor:pointer;text-decoration:underline}.lgm{background:var(--errL);color:var(--err);border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px;text-align:left}body.lock .app,body.lock .bnav,body.lock #skpil{display:none!important}#akunbar{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);color:#cfe3d8;font-size:12.5px}#akunbar .ab-n b{display:block;color:#fff;font-size:13.5px}#akunbar small{display:block;color:rgba(255,255,255,.6);margin:1px 0 8px}#akunbar .ab-b{display:flex;gap:6px}#akunbar button{flex:1;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;border-radius:9px;padding:6px 4px;cursor:pointer;font-size:12px}@media print{#lgn,#akunbar{display:none!important}}';document.head.appendChild(akunCss);
+
 /* ========= BOOT ========= */
 load();if(S.spp.length)save();initTheme();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pv').classList.contains('on'))closeDoc();else if($('modals').innerHTML)closeM()}});
-R();skBoot();
+akunBoot();
 if(!S.lastBackup&&S.spp.length>2)setTimeout(()=>toast('Ingat unduh cadangan data (menu Pengaturan)'),1200);
 </script>
 <script id="js-hp">
