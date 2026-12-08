@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b3d2e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>DESaku</title>
+<title>SPJ Desa — Permendagri 20/2018</title>
 <style>
 :root{--bg:#f5f2ea;--card:#ffffff;--soft:#faf8f2;--soft2:#f1ede1;--ink:#16241d;--mut:#6b766f;--line:#e8e3d4;--line2:#d9d3bf;
 --pri:#0d5a42;--pri2:#08402f;--priL:#e1f0e8;--gold:#b8913a;--gold2:#dcb862;--goldL:#fbf4df;
@@ -2392,14 +2392,21 @@ function cetakRsd(){
 const DTT_JENIS=['Penghasilan Tetap','Tunjangan','Honorarium'];
 const TW_NM=['','Triwulan I (Januari – Maret)','Triwulan II (April – Juni)','Triwulan III (Juli – September)','Triwulan IV (Oktober – Desember)'];
 const BLN_NM=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-const dttNm=p=>p>100?'Bulan '+BLN_NM[p-100]:TW_NM[p];
+const dttMonR=p=>p>1000?[Math.floor((p-1000)/100),(p-1000)%100]:p>100?[p-100,p-100]:null;
+const dttMonN=p=>{const r=dttMonR(p);return r?r[1]-r[0]+1:3};
+const dttNm=p=>p>1000?'Bulan '+BLN_NM[dttMonR(p)[0]]+' – '+BLN_NM[dttMonR(p)[1]]:p>100?'Bulan '+BLN_NM[p-100]:TW_NM[p];
 const DTT_PER=[1,2,3,4].concat(Array.from({length:12},(_,i)=>101+i));
 const dttJenisAuto=u=>/^\s*penghasilan\s*tetap/i.test(u||'')?'Penghasilan Tetap':/^\s*tunjangan/i.test(u||'')?'Tunjangan':'Honorarium';
 const dttKel=u=>String(u||'').replace(/^\s*(penghasilan\s*tetap|tunjangan|honorarium|insentif)\s*/i,'').trim();
 function dttTw(){if(!UI.f.dtt)UI.f.dtt={tw:Math.min(4,Math.max(1,Math.ceil((new Date().getMonth()+1)/3)))};return UI.f.dtt.tw}
 function setDttTw(n){dttTw();UI.f.dtt.tw=n;R()}
+function setDttMulti(){const d=UI.f.dtt||(dttTw(),UI.f.dtt);d.multi=!d.multi;if(!d.multi){const r=dttMonR(d.tw);if(r&&r[0]!==r[1])d.tw=100+r[0]}R()}
+function setDttBln(m){
+ const d=(dttTw(),UI.f.dtt),r=dttMonR(d.tw);let a=m,b=m;
+ if(d.multi&&r){a=r[0];b=r[1];if(m<a)a=m;else if(m>b)b=m;else if(a!==b){if(m===a)a=m+1;else if(m===b)b=m-1;else{a=b=m}}}
+ d.tw=a===b?100+a:1000+a*100+b;R()}
 function setDttFlt(f){dttTw();UI.f.dtt.flt=f;R()}
-function dttRange(tw){const y=S.cfg.tahun;if(tw>100){const m=tw-100;return [y+'-'+pad(m)+'-01',y+'-'+pad(m)+'-'+pad(lastDay(y,m))]}const b=tw*3;return [y+'-'+pad((tw-1)*3+1)+'-01',y+'-'+pad(b)+'-'+pad(lastDay(y,b))]}
+function dttRange(tw){const y=S.cfg.tahun;if(tw>1000){const a=dttMonR(tw)[0],m=dttMonR(tw)[1];return [y+'-'+pad(a)+'-01',y+'-'+pad(m)+'-'+pad(lastDay(y,m))]}if(tw>100){const m=tw-100;return [y+'-'+pad(m)+'-01',y+'-'+pad(m)+'-'+pad(lastDay(y,m))]}const b=tw*3;return [y+'-'+pad((tw-1)*3+1)+'-01',y+'-'+pad(b)+'-'+pad(lastDay(y,b))]}
 const dttVol=v=>Number.isInteger(v)?String(v):String(v).replace('.',',');
 /* hitung otomatis dari realisasi: volume = realisasi triwulan ÷ total harga satuan per bulan */
 function dttHit(L,tw){
@@ -2426,7 +2433,7 @@ function dttStatus(h){
 PAGES.dtt=function(){
  const tw=dttTw(),all=dttLists(tw,null,false),[f,t]=dttRange(tw);
  let h=head('Daftar Tanda Terima','Daftar penerima penghasilan tetap, tunjangan, dan honorarium. Volume, jumlah, dan total <b>dihitung otomatis dari realisasi belanja</b> pada periode terpilih (triwulan atau bulanan) — selalu sinkron dengan data realisasi.',btn('+ Daftar Baru','dttForm()','pri')+btn('🖨 Cetak Daftar Tanda Terima','dttCetakModal()'));
- h+='<div class="acts" style="margin-bottom:8px;flex-wrap:wrap"><span class="muted" style="font-size:12px;align-self:center;min-width:62px">Triwulan</span>'+[1,2,3,4].map(n=>btn(['','I','II','III','IV'][n]+' · '+['','Jan–Mar','Apr–Jun','Jul–Sep','Okt–Des'][n],'setDttTw('+n+')',n===tw?'pri':'')).join('')+'</div><div class="acts" style="margin-bottom:12px;flex-wrap:wrap"><span class="muted" style="font-size:12px;align-self:center;min-width:62px">Bulanan</span>'+Array.from({length:12},(_,i)=>btn(BLN_NM[i+1].slice(0,3),'setDttTw('+(101+i)+')',tw===101+i?'pri':'')).join('')+'</div><div class="muted" style="font-size:12.5px;margin-bottom:12px">Periode terpilih: <b>'+dttNm(tw)+'</b> · '+periodTxt(f,t)+(tw>100?' — mengikuti tanggal pembayaran realisasi; belanja yang dibayar rapel (mis. Jan–Mar dibayar bulan Maret) tampil di bulan pembayarannya.':'')+'</div>';
+ h+='<div class="acts" style="margin-bottom:8px;flex-wrap:wrap"><span class="muted" style="font-size:12px;align-self:center;min-width:62px">Triwulan</span>'+[1,2,3,4].map(n=>btn(['','I','II','III','IV'][n]+' · '+['','Jan–Mar','Apr–Jun','Jul–Sep','Okt–Des'][n],'setDttTw('+n+')',n===tw?'pri':'')).join('')+'</div><div class="acts" style="margin-bottom:12px;flex-wrap:wrap"><span class="muted" style="font-size:12px;align-self:center;min-width:62px">Bulanan</span>'+Array.from({length:12},(_,i)=>{const r=dttMonR(tw);return btn(BLN_NM[i+1].slice(0,3),'setDttBln('+(i+1)+')',r&&i+1>=r[0]&&i+1<=r[1]?'pri':'')}).join('')+btn((UI.f.dtt.multi?'☑':'☐')+' Beberapa bulan','setDttMulti()',UI.f.dtt.multi?'pri':'')+'</div><div class="muted" style="font-size:12.5px;margin-bottom:12px">Periode terpilih: <b>'+dttNm(tw)+'</b> · '+periodTxt(f,t)+(tw>100?' — mengikuti tanggal pembayaran realisasi; belanja yang dibayar rapel (mis. Jan–Mar dibayar bulan Maret) tampil di bulan pembayarannya.':'')+'</div>';
  const ak=all.filter(x=>x.h.real>0),sR=ak.reduce((a,x)=>a+x.h.real,0),sJ=ak.reduce((a,x)=>a+x.h.jml,0),sP=ak.reduce((a,x)=>a+x.h.pot,0),bad=ak.filter(x=>Math.abs(x.h.selisih)>Math.max(1,x.h.orang)||x.h.sumH<=0||!x.h.int).length;
  h+='<div class="stats">'+stat('Daftar Aktif',String(ak.length),'dari '+all.length+' daftar · lihat filter di bawah','pri')+stat('Realisasi Periode','Rp '+rp(sR),'dari belanja dibayar','pri')+stat('Jumlah di Daftar','Rp '+rp(sJ),'potongan Rp '+rp(sP),'ok')+stat('Perlu Dicek',String(bad),bad?'selisih dengan realisasi':'semua sinkron',bad?'warn':'ok')+'</div>';
  const mis=S.rinc.filter(r=>!S.dtl.some(L=>L.rincId===r.id)&&realRinc(r.id,f,t)>0&&/honor|tunjangan|penghasilan|insentif|upah|gaji/i.test(r.uraian));
@@ -2499,7 +2506,7 @@ function dfSave(){
 let DBZ=null;
 function dttBayar(id){
  const L=byId(S.dtl,id),r=L&&rincOf(L.rincId);if(!r)return;
- const tw=dttTw(),bln=tw>100?1:3,sumH=(L.penerima||[]).reduce((a,p)=>a+rd(p.harga),0);
+ const tw=dttTw(),bln=dttMonN(tw),sumH=(L.penerima||[]).reduce((a,p)=>a+rd(p.harga),0);
  if(sumH<=0)return toast('Isi harga satuan penerima pada daftar ini dulu','err');
  const [f,end]=dttRange(tw),tgl=end<=today()?end:today();
  DBZ={id,tw,bln,sumH,f,end};
@@ -2629,7 +2636,7 @@ function dttCetakOne(id){
 }
 function dttCetakModal(){
  const tw=dttTw(),th=S.cfg.tahun;
- const b='<div class="fg">'+F('Periode (triwulan / bulanan)',SEL('dc_tw',DTT_PER.map(n=>[String(n),dttNm(n)]),String(tw)),'s8')+F('Kertas',SEL('dc_o',[['l','Lanskap (A4)'],['p','Potret (A4)']],'l'),'s4')+'</div>'+
+ const b='<div class="fg">'+F('Periode (triwulan / bulanan)',SEL('dc_tw',(tw>1000?DTT_PER.concat([tw]):DTT_PER).map(n=>[String(n),dttNm(n)]),String(tw)),'s8')+F('Kertas',SEL('dc_o',[['l','Lanskap (A4)'],['p','Potret (A4)']],'l'),'s4')+'</div>'+
   '<div style="font-weight:700;margin:12px 0 6px">Jenis yang dicetak</div><div style="display:flex;gap:16px;flex-wrap:wrap">'+DTT_JENIS.map(j=>'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="dc-j" value="'+esc(j)+'" checked style="width:auto"> '+esc(j)+'</label>').join('')+'</div>'+
   '<div style="font-weight:700;margin:12px 0 6px">Isi cetakan</div><div style="display:grid;gap:6px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dc_rekap" checked style="width:auto"> Rekapitulasi (ringkasan semua daftar)</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dc_cover" checked style="width:auto"> Sampul pemisah tiap jenis</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dc_lembar" checked style="width:auto"> Lembar daftar tanda terima (satu lembar per daftar)</label></div>'+
   '<div class="muted" style="font-size:12px;margin-top:10px">Hanya daftar yang memiliki realisasi pada periode terpilih yang dicetak. Angka mengikuti realisasi terbaru.</div>';
