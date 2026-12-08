@@ -2601,7 +2601,7 @@ function dttSheet(L,h,tw){
  const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td>'+esc(x.p.nama)+'</td><td>'+esc(x.p.jabatan)+'</td><td class="c">'+dttVol(h.vol)+'</td><td class="c">'+esc(x.p.satuan)+'</td><td class="r">'+dttRp(x.p.harga)+'</td><td class="r b">'+dttRp(x.jml)+'</td><td class="r">'+(x.pot?dttRp(x.pot):'-')+'</td><td class="r b">'+dttRp(x.net)+'</td><td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
  const thd='<thead><tr><th style="width:11.2mm">No</th><th>Nama Penerima</th><th>Jabatan</th><th style="width:15.5mm">Volume</th><th style="width:19.9mm">Satuan</th><th style="width:30.2mm">Harga Satuan</th><th style="width:31.3mm">Jumlah</th><th style="width:26mm">Potongan</th><th style="width:31.5mm">Diterima</th><th style="width:59.4mm">Tanda Tangan</th></tr></thead>';
  const tot='<tr class="st lj"><td colspan="6" class="c" style="background:#eaeaea">JUMLAH</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.jml)+'</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.pot)+'</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.net)+'</td><td style="background:#eaeaea"></td></tr>';
- const foot=(Math.abs(h.selisih)>Math.max(1,h.orang)?'<div class="ter" style="color:#a00;font-style:normal">Catatan: jumlah daftar berbeda Rp '+rp(Math.abs(h.selisih))+' dari realisasi (Rp '+rp(h.real)+').</div>':'')+'<div class="ter">Terbilang: <b>'+tb(h.net)+'</b></div>'+dttSign();
+ const foot='<div class="ter">Terbilang: <b>'+tb(h.net)+'</b></div>'+dttSign();
  const pages=dttPaginate(rows,137,148,41);
  return pages.map((pr,pi)=>{
   const first=pi===0,last=pi===pages.length-1;
