@@ -441,7 +441,7 @@ function sppUrutkan(){
  S.spp.map((s,i)=>({s,i})).filter(o=>!sppTerkunci(o.s))
   .sort((a,b)=>String(a.s.tgl).localeCompare(String(b.s.tgl))||seqNo(a.s.no)-seqNo(b.s.no)||a.i-b.i)
   .forEach(o=>{const s=o.s,lama=s.no;s.no=fmtNo('spp',++n,s.tgl);
-   if(s.noBayar&&(s.noBayar===String(lama).replace('SPP','BKT')||/^\d+\/BKT\/.+\/[IVX]+\/\d{4}$/.test(s.noBayar)))s.noBayar=s.no.replace('/SPP/','/BKT/')});
+   if(!s.noBayarMan&&s.noBayar&&(s.noBayar===String(lama).replace('SPP','BKT')||/^\d+\/BKT\/.+\/[IVX]+\/\d{4}$/.test(s.noBayar)))s.noBayar=s.no.replace('/SPP/','/BKT/')});
  (S.mut||[]).forEach(m=>{if(!m.sppId||!/^Otomatis untuk belanja/.test(m.ket||''))return;const s=S.spp.find(x=>x.id===m.sppId);if(s)m.ket='Otomatis untuk belanja '+s.no});
 }
 let AKUN_RO=false,SK_AP=0;
@@ -792,6 +792,7 @@ let SF=null;
 const sfEditable=()=>!SF.id||SF.status==='draft';
 let SF_TB_MAN=false;
 function sfSet(path,val){const p=path.split('.');let o=SF;while(p.length>1)o=o[p.shift()];o[p[0]]=val;
+ if(path==='noBayar'){if(String(val||'').trim())SF.noBayarMan=true;else delete SF.noBayarMan}
  /* Tanggal Bayar otomatis mengikuti Tanggal belanja/SPP, kecuali sudah diubah manual */
  if(path==='tgl')sfNoSync();
  if(path==='tgl'&&!SF_TB_MAN&&SF.status!=='dibayar'){SF.tglBayar=val;const e=document.getElementById('sf_tb');if(e)e.value=val}
@@ -996,14 +997,14 @@ async function bayarSimpan(id){
  const e=sppValid(s);if(e)return toast(e,'err');
  if(tgl<s.tgl)return toast('Tanggal bayar tidak boleh sebelum tanggal SPP','err');
  if(!await bayarCek(s,tgl,via))return;
- s.status='dibayar';s.tglBayar=BAYAR_TGL||tgl;s.noBayar=v('by_no');s.via=via;s.noCek=v('by_cek');
+ s.status='dibayar';s.tglBayar=BAYAR_TGL||tgl;s.noBayar=v('by_no').trim();if(s.noBayar&&s.noBayar!==String(s.no).replace('SPP','BKT'))s.noBayarMan=true;else delete s.noBayarMan;s.via=via;s.noCek=v('by_cek');
  save();closeM();R();toast('Pembayaran dicatat ke Buku Kas Umum','ok');
 }
 async function batalBayar(id){
  const s=byId(S.spp,id);if(!guardLock(s.tglBayar,'pembatalan'))return;
  if((s.pajak||[]).some(p=>p.setorId))return toast('Pajak SPP ini sudah disetor — batalkan/hapus setorannya dulu di menu Pajak','err');
  if(!await ask('Batalkan pembayaran SPP '+s.no+'? Transaksi dihapus dari BKU dan SPP kembali menjadi Belum dibayar.','Batalkan',true))return;
- s.status='draft';s.tglBayar='';s.noBayar='';s.noCek='';save();closeM();R();
+ s.status='draft';s.tglBayar='';s.noBayar='';delete s.noBayarMan;s.noCek='';save();closeM();R();
 }
 PAGES.belanja=function(){
  const f=UI.f.bel||(UI.f.bel={st:'',bln:'',q:''});
@@ -2727,19 +2728,21 @@ async function cekHapusTarikOto(){
 let CKV=null;
 function cekUbahVia(id){
  const s=byId(S.spp,id);if(!s)return;CKV=id;
- const b='<div class="note" style="margin-bottom:10px"><b>'+esc(s.uraian)+'</b><br>'+esc(s.noBayar||s.no)+' · '+tglID(s.tglBayar||s.tgl)+' · Rp '+rp(sppBruto(s))+' · saat ini: <b>'+(s.via==='bank'?'Bank':'Kas Tunai')+'</b></div><div class="fg">'+F('Dibayar melalui',SEL('cv_via',[['bank','Bank — Rekening Kas Desa'],['tunai','Kas Tunai']],s.via),'s6')+F('No. Cek / Bilyet / Ref. Transfer',I('cv_cek',s.noCek||'','text'),'s6')+'</div><div class="muted" style="font-size:12px;margin-top:8px">Perubahan memindahkan transaksi (dan pungutan pajaknya) antara kas tunai dan bank di Buku Kas Umum. Aplikasi memeriksa apakah saldo menjadi minus.</div>';
- openM('Ubah Cara Bayar',b,btn('Batal','closeM()')+btn('Simpan','cekUbahGo()','pri'));
+ const b='<div class="note" style="margin-bottom:10px"><b>'+esc(s.uraian)+'</b><br>'+esc(s.noBayar||s.no)+' · '+tglID(s.tglBayar||s.tgl)+' · Rp '+rp(sppBruto(s))+' · saat ini: <b>'+(s.via==='bank'?'Bank':'Kas Tunai')+'</b></div><div class="fg">'+F('Dibayar melalui',SEL('cv_via',[['bank','Bank — Rekening Kas Desa'],['tunai','Kas Tunai']],s.via),'s6')+F('No. Cek / Bilyet / Ref. Transfer',I('cv_cek',s.noCek||'','text'),'s6')+F('No. Bukti / Kuitansi',I('cv_nb',s.noBayar||'','text','placeholder="ketik sesuai nomor di Siskeudes"'),'s12','Ketik manual sesuai kuitansi Siskeudes. Kosongkan untuk kembali otomatis.')+'</div><div class="muted" style="font-size:12px;margin-top:8px">Perubahan memindahkan transaksi (dan pungutan pajaknya) antara kas tunai dan bank di Buku Kas Umum. Aplikasi memeriksa apakah saldo menjadi minus.</div>';
+ openM('Ubah Cara Bayar / No. Bukti',b,btn('Batal','closeM()')+btn('Simpan','cekUbahGo()','pri'));
 }
 async function cekUbahGo(){
- const s=byId(S.spp,CKV);if(!s)return;const nv=v('cv_via')||s.via,cek=v('cv_cek');
- if(nv===s.via&&cek===(s.noCek||'')){closeM();return}
+ const s=byId(S.spp,CKV);if(!s)return;const nv=v('cv_via')||s.via,cek=v('cv_cek'),nbBaru=v('cv_nb').trim();
+ if(nv===s.via&&cek===(s.noCek||'')&&nbBaru===(s.noBayar||'')){closeM();return}
  if(!guardLock(s.tglBayar||s.tgl,'perubahan cara bayar'))return;
  if(s.status==='dibayar'&&(s.pajak||[]).some(p=>p.setorId)&&nv!==s.via)return toast('Pajak belanja ini sudah disetor — batalkan setorannya dulu sebelum mengubah cara bayar','err');
- const old={via:s.via,noCek:s.noCek},m0=cekMin();
- s.via=nv;s.noCek=cek;save();
+ const old={via:s.via,noCek:s.noCek,nb:s.noBayar,man:s.noBayarMan},m0=cekMin();
+ s.via=nv;s.noCek=cek;
+ if(nbBaru!==(s.noBayar||'')){if(nbBaru){s.noBayar=nbBaru;s.noBayarMan=true}else{s.noBayar=String(s.no).replace('SPP','BKT');delete s.noBayarMan}}
+ save();
  const m1=cekMin(),baru=['tunai','bank'].find(k=>m1[k]<0&&m1[k]<m0[k]);
- if(baru&&!bayarBebas()&&!await ask('Perubahan ini membuat saldo '+(baru==='bank'?'bank':'kas tunai')+' MINUS (terendah Rp '+rp(m1[baru])+'). Untuk tunai biasanya perlu penarikan dari bank dulu (menu Kas); untuk bank, penerimaan dana belum tercatat.\n\nTetap simpan?','Tetap Simpan',true)){s.via=old.via;s.noCek=old.noCek;save();return}
- closeM();R();toast('Cara bayar diubah menjadi '+(nv==='bank'?'Bank':'Kas Tunai'),'ok');
+ if(baru&&!bayarBebas()&&!await ask('Perubahan ini membuat saldo '+(baru==='bank'?'bank':'kas tunai')+' MINUS (terendah Rp '+rp(m1[baru])+'). Untuk tunai biasanya perlu penarikan dari bank dulu (menu Kas); untuk bank, penerimaan dana belum tercatat.\n\nTetap simpan?','Tetap Simpan',true)){s.via=old.via;s.noCek=old.noCek;s.noBayar=old.nb;if(old.man)s.noBayarMan=old.man;else delete s.noBayarMan;save();return}
+ closeM();R();toast(nv!==old.via?'Cara bayar diubah menjadi '+(nv==='bank'?'Bank':'Kas Tunai'):'Perubahan disimpan','ok');
 }
 /* cetak rekap */
 function cekCetak(){
