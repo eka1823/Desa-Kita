@@ -2804,7 +2804,7 @@ async function fotoCetak(kind,id){
  const rec=byId(kind==='spp'?S.spp:S.sppd,id);if(!rec||!(rec.foto||[]).length)return toast('Belum ada foto','err');
  const k=kegOf(rec.kegId)||{};
  const imgs=[];for(const f of rec.foto){imgs.push({d:await fotoGet(f.id),cap:f.cap||''})}
- const info=kind==='spp'?[['No. Bukti',esc(rec.noBayar||rec.no)],['Tanggal',tglID(rec.tglBayar||rec.tgl)],['Kegiatan',esc(k.kode||'')+' '+esc(k.nama||'')],['Uraian',esc(rec.uraian)],['Penerima / Penyedia',esc((rec.penerima||{}).nama||'-')],['Jumlah','Rp '+rp(sppBruto(rec))]]
+ const info=kind==='spp'?[['Tanggal',tglID(rec.tglBayar||rec.tgl)],['Kegiatan',esc(k.kode||'')+' '+esc(k.nama||'')],['Uraian',esc(rec.uraian)],['Penerima / Penyedia',esc((rec.penerima||{}).nama||'-')],['Jumlah','Rp '+rp(sppBruto(rec))]]
   :(()=>{const tj=byId(S.tujuan,rec.tujuanId)||{};return [['No. SPPD',esc(rec.no)],['Tujuan',esc(tj.nama||'-')],['Tanggal',tglID(rec.tglBerangkat)+(rec.tglKembali&&rec.tglKembali!==rec.tglBerangkat?' s.d. '+tglID(rec.tglKembali):'')],['Maksud',esc(rec.maksud)],['Pelaksana',esc((rec.orang||[]).map(o=>o.nama).join(', '))],['Kegiatan',esc(k.kode||'')+' '+esc(k.nama||'')]]})();
  const infoH='<table class="dt" style="margin-bottom:8px">'+info.map(r=>'<tr><td style="width:34mm;font-weight:700">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table>';
  const per=4,pages=Math.ceil(imgs.length/per);let h='';
