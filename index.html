@@ -1201,7 +1201,7 @@ function showDoc(sheets,o){
 }
 function closeDoc(){$('pv').classList.remove('on');$('pv').innerHTML='';document.body.classList.remove('noscroll')}
 const sh=c=>'<div class="sheet">'+c+'</div>';
-function kop(tanpaDesa){const c=S.cfg;return '<div class="kop">'+(c.logo?'<img src="'+c.logo+'" alt="">':'<div class="ph0"></div>')+'<div class="kt"><div class="a">'+(c.jenisKab==='Kota'?'Pemerintah Kota ':'Pemerintah Kabupaten ')+esc(c.kab)+'</div><div class="a">Kecamatan '+esc(c.kec)+'</div>'+(tanpaDesa?'':'<div class="b">Pemerintah Desa '+esc(c.desa)+'</div>')+'<div class="c">'+esc(c.alamat||'')+(c.kodePos?' Kode Pos '+esc(c.kodePos):'')+(c.telp?' · Telp. '+esc(c.telp):'')+'</div></div><div class="ph0"></div></div>'}
+function kop(tanpaDesa){const c=S.cfg;return '<div class="kop">'+(c.logo?'<img src="'+c.logo+'" alt="">':'<div class="ph0"></div>')+'<div class="kt"><div class="a">'+(c.jenisKab==='Kota'?'Pemerintah Kota ':'Pemerintah Kabupaten ')+esc(c.kab)+'</div><div class="a">Kecamatan '+esc(c.kec)+'</div><div class="b">'+(tanpaDesa?'Desa ':'Pemerintah Desa ')+esc(c.desa)+'</div><div class="c">'+esc(c.alamat||'')+(c.kodePos?' Kode Pos '+esc(c.kodePos):'')+(c.telp?' · Telp. '+esc(c.telp):'')+'</div></div><div class="ph0"></div></div>'}
 const dTitle=(t,no)=>'<div class="dtitle">'+t+'</div>'+(no?'<div class="dno">Nomor: '+esc(no)+'</div>':'');
 const kv=rows=>'<table class="kv">'+rows.filter(r=>r).map(r=>'<tr><td>'+r[0]+'</td><td>:</td><td>'+r[1]+'</td></tr>').join('')+'</table>';
 const pej={kades:()=>({jab:'Kepala Desa '+S.cfg.desa,nama:S.cfg.kades,nip:S.cfg.nipKades}),sekdes:()=>({jab:'Sekretaris Desa',nama:S.cfg.sekdes,nip:S.cfg.nipSekdes}),bend:()=>({jab:'Bendahara Desa',nama:S.cfg.bendahara,nip:S.cfg.nipBend})};
