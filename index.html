@@ -2,7 +2,8 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1" id="vpm">
+<script>try{if(localStorage.getItem("spj_desk")==="1"&&Math.min(screen.width,screen.height)<800){document.getElementById("vpm").setAttribute("content","width=1100,initial-scale="+Math.min(1,(Math.round(Math.min(screen.width,window.innerWidth||screen.width)/1100*1000)/1000))+",minimum-scale=0.2,maximum-scale=3,user-scalable=yes");document.documentElement.classList.add("desk")}}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b3d2e">
 <link rel="icon" href="icon-192.png">
@@ -2934,7 +2935,8 @@ PAGES.real=function(){
  const op=rlOp();
  const sbL=S.sumber.filter(x=>S.rinc.some(r=>r.sumber===x.k));
  h+='<div class="card pad" style="margin-bottom:12px"><div style="font-weight:700;font-size:12.5px;margin-bottom:8px">Pilih Sumber Dana</div><div class="acts" style="flex-wrap:wrap;gap:8px">'+btn('Semua sumber · Rp '+rp(S.rinc.reduce((a,r)=>a+realRinc(r.id,f,t),0)),'setRealSb(\'*\')',SB==='*'?'pri':'')+sbL.map(x=>btn(x.k+' · Rp '+rp(S.rinc.filter(r=>r.sumber===x.k).reduce((a,r)=>a+realRinc(r.id,f,t),0)),'setRealSb(\''+x.k+'\')',SB===x.k?'pri':'')).join('')+'</div>'+(SB!=='*'?'<div class="muted" style="font-size:12px;margin-top:8px">Menampilkan hanya uraian bersumber <b>'+esc(SB)+' — '+esc(sumberNama(SB))+'</b>. Anggaran, realisasi, dan sisa kegiatan dihitung dari sumber ini saja. Angka di tombol = realisasi tahun berjalan.</div>':'')+'</div>';
-  h+='<div class="card"><div class="ch"><span>Realisasi per Kegiatan <span class="muted" style="font-size:12px">· klik ▸ pada kegiatan untuk melihat uraian, lalu ▸ pada uraian untuk riwayat transaksinya</span></span><span class="acts"><button class="btn sm" onclick="rlTogAll(true)">Buka semua</button><button class="btn sm" onclick="rlTogAll(false)">Tutup semua</button></span></div><div class="tw"><table class="tbl"><thead><tr><th style="width:34px"></th><th>Kode</th><th>Kegiatan / Uraian</th><th class="r">Anggaran</th><th class="r">Terikat</th><th class="r">Realisasi</th><th class="r">Sisa</th><th style="width:130px">Serapan</th><th></th></tr></thead><tbody>';
+  h+='<div id="gbbar" style="display:'+(gbBarHtml()?'flex':'none')+';position:sticky;top:8px;z-index:30;gap:10px;align-items:center;flex-wrap:wrap;background:#06291f;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:10px;box-shadow:0 6px 20px rgba(0,0,0,.25)">'+gbBarHtml()+'</div>';
+  h+='<div class="card"><div class="ch"><span>Realisasi per Kegiatan <span class="muted" style="font-size:12px">· centang beberapa uraian lalu klik Gabung untuk satu nota · klik ▸ pada kegiatan untuk melihat uraian, lalu ▸ pada uraian untuk riwayat transaksinya</span></span><span class="acts"><button class="btn sm" onclick="rlTogAll(true)">Buka semua</button><button class="btn sm" onclick="rlTogAll(false)">Tutup semua</button></span></div><div class="tw"><table class="tbl"><thead><tr><th style="width:34px"></th><th>Kode</th><th>Kegiatan / Uraian</th><th class="r">Anggaran</th><th class="r">Terikat</th><th class="r">Realisasi</th><th class="r">Sisa</th><th style="width:130px">Serapan</th><th></th></tr></thead><tbody>';
  if(!kl.length)h+='<tr><td colspan="9">'+emptyH('Belum ada rincian belanja.')+'</td></tr>';
  kl.forEach(k=>{
   const rs=rk(k.id),ag=rs.reduce((a,r)=>a+rd(r.jumlah),0),rl=rs.reduce((a,r)=>a+realRinc(r.id,f,t),0),tk=rs.reduce((a,r)=>a+terikatRinc(r.id),0);
@@ -2945,7 +2947,7 @@ PAGES.real=function(){
    const x=realRinc(r.id,f,t),trk=terikatRinc(r.id),ag2=rd(r.jumlah);
    const tr=S.spp.filter(e=>(e.lines||[]).some(l=>l.rincId===r.id)).sort((a,b)=>(b.tglBayar||b.tgl)<(a.tglBayar||a.tgl)?-1:1);
    const dr=(op[k.id]&&op[r.id])?'':'none';
-   h+='<tr data-rk="'+k.id+'" data-rr="" style="display:'+dk+';cursor:pointer" onclick="rlTogR(\''+r.id+'\',\''+k.id+'\')"><td></td><td>'+esc(r.kode)+'</td><td>&nbsp;&nbsp;<span id="rlr_'+r.id+'" style="display:inline-block;width:18px">'+(op[r.id]?'▾':'▸')+'</span>'+esc(r.uraian)+(tr.length?' <span class="bd mut">'+tr.length+' transaksi</span>':'')+'</td><td class="r">'+rp(ag2)+'</td><td class="r">'+rp(trk)+'</td><td class="r">'+rp(x)+'</td><td class="r">'+rp(ag2-x-trk)+'</td><td>'+barH(pct(x,ag2))+'</td><td class="r" onclick="event.stopPropagation()"><button class="btn sm" onclick="sppFormRinc(\''+r.id+'\')">+ Realisasi</button></td></tr>';
+   h+='<tr data-rk="'+k.id+'" data-rr="" style="display:'+dk+';cursor:pointer" onclick="rlTogR(\''+r.id+'\',\''+k.id+'\')"><td onclick="event.stopPropagation()" style="text-align:center"><input type="checkbox" title="Pilih untuk digabung dalam satu nota" '+(gbSel().includes(r.id)?'checked ':'')+'onclick="gbTog(\''+r.id+'\',event)"></td><td>'+esc(r.kode)+'</td><td>&nbsp;&nbsp;<span id="rlr_'+r.id+'" style="display:inline-block;width:18px">'+(op[r.id]?'▾':'▸')+'</span>'+esc(r.uraian)+(tr.length?' <span class="bd mut">'+tr.length+' transaksi</span>':'')+'</td><td class="r">'+rp(ag2)+'</td><td class="r">'+rp(trk)+'</td><td class="r">'+rp(x)+'</td><td class="r">'+rp(ag2-x-trk)+'</td><td>'+barH(pct(x,ag2))+'</td><td class="r" onclick="event.stopPropagation()"><button class="btn sm" onclick="sppFormRinc(\''+r.id+'\')">+ Realisasi</button></td></tr>';
    const totR=tr.filter(e=>e.status==='dibayar').reduce((a,e)=>a+(e.lines||[]).filter(l=>l.rincId===r.id).reduce((q,l)=>q+lineJml(l),0),0);
    h+='<tr data-rk="'+k.id+'" data-rr="'+r.id+'" style="display:'+dr+'"><td></td><td></td><td colspan="7" style="padding:4px 0 12px"><div style="border:1px solid var(--line,#ddd);border-radius:10px;overflow:hidden"><div style="padding:7px 12px;font-weight:700;font-size:12.5px;background:rgba(0,0,0,.035)">Riwayat transaksi — '+esc(r.uraian)+' <span class="muted" style="font-weight:400">· '+tr.length+' transaksi · terealisasi Rp '+rp(totR)+'</span></div>'+
     (tr.length?'<div class="tw"><table class="tbl"><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Uraian</th><th class="r">Jumlah</th><th>Status</th><th></th></tr></thead><tbody>'+tr.map(e=>{
@@ -3392,6 +3394,24 @@ function docRab(list,judul){
 }
 function cetakRab(rid){const r=rincOf(rid);if(!r)return;if(!rabRows(r).length)return toast('Belum ada uraian RAB pada rincian ini','err');showDoc(docRab([r]),{title:'RAB · '+r.uraian})}
 function cetakRabKeg(kid){const ls=S.rinc.filter(r=>r.kegId===kid&&rabRows(r).length);if(!ls.length)return toast('Belum ada uraian RAB pada kegiatan ini','err');showDoc(docRab(ls),{title:'RAB Kegiatan'})}
+/* ========= GABUNG BELANJA DALAM SATU NOTA ========= */
+const gbSel=()=>UI.f.gabung||(UI.f.gabung=[]);
+function gbBarHtml(){
+ const a=gbSel().map(rincOf).filter(Boolean);if(!a.length)return '';
+ const ks=new Set(a.map(r=>r.kegId));
+ return '<b>'+a.length+' rincian dipilih</b>'+(ks.size>1?' <span style="color:#fca5a5">· harus dalam satu kegiatan yang sama</span>':'')+' <button class="btn sm pri" '+(ks.size>1||a.length<2?'disabled style="opacity:.5"':'')+' onclick="gbGabung()">Gabung dalam satu nota</button> <button class="btn sm" onclick="gbBatal()">Batal</button>'+(a.length<2?' <span style="opacity:.8">· pilih minimal 2</span>':'');
+}
+function gbBar(){const e=document.getElementById('gbbar');if(!e)return;const h=gbBarHtml();e.innerHTML=h;e.style.display=h?'flex':'none'}
+function gbTog(rid,ev){if(ev)ev.stopPropagation();const s=gbSel(),i=s.indexOf(rid);if(i>=0)s.splice(i,1);else s.push(rid);gbBar()}
+function gbBatal(){UI.f.gabung=[];R()}
+function gbGabung(){
+ const a=gbSel().map(rincOf).filter(Boolean);if(a.length<2)return toast('Pilih minimal 2 rincian','err');
+ if(new Set(a.map(r=>r.kegId)).size>1)return toast('Rincian harus dari kegiatan yang sama','err');
+ sppForm();if(!SF)return;
+ const k=kegOf(a[0].kegId);SF.kegId=a[0].kegId;if(k&&k.pelId)SF.pelId=k.pelId;
+ SF.lines=a.map(r=>({id:uid(),rincId:r.id,uraian:r.uraian,vol:1,sat:'',harga:0}));
+ UI.f.gabung=[];sppRender();toast('Isi harga tiap barang. Semua tercatat dalam satu nota.','ok');
+}
 /* ========= LOGIN & PENGGUNA ========= */
 let U={users:[],rec:null},AUTH=null,AKUN_BOOT=false;
 const AKUN_KEY=KEY+'_akun',SESI_KEY=KEY+'_sesi',GAGAL_KEY=KEY+'_lgnf';
@@ -3588,11 +3608,19 @@ document.addEventListener('click',e=>{
  if(!el)return;
  if(el.tagName==='LABEL'&&!el.querySelector('input[type=file]'))return;
  const oc=(el.getAttribute('onclick')||''),tx=(el.textContent||'').trim();
- if(/^\s*(go|setTab|toggleNav|toggleTheme|setZoom|closeM|closeDoc|akun|lgn|cetak|pdCetak|showDoc|window\.print|print|rkp|urk|nav)/i.test(oc)||/^(Cetak|Unduh|Tutup|Keluar|Akun Saya|Lihat|×)/i.test(tx)){if(!/^\s*(akunHapus|akunForm|akunSimpan)/.test(oc))return}
+ if(/^\s*(go|setTab|toggleNav|toggleTheme|setZoom|setDesk|closeM|closeDoc|akun|lgn|cetak|pdCetak|showDoc|window\.print|print|rkp|urk|nav)/i.test(oc)||/^(Cetak|Unduh|Tutup|Keluar|Akun Saya|Lihat|×)/i.test(tx)){if(!/^\s*(akunHapus|akunForm|akunSimpan)/.test(oc))return}
  e.stopPropagation();e.preventDefault();toast('Akun Pembaca hanya dapat melihat dan mencetak','err');
 },true);
 const akunCss=document.createElement('style');akunCss.id='css-akun';akunCss.textContent='#lgn{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:linear-gradient(160deg,#041f17,#09392a 55%,#0d5a42)}.lgc{background:var(--card);color:var(--ink);border-radius:22px;width:380px;max-width:100%;padding:30px 26px 24px;box-shadow:0 28px 80px rgba(0,0,0,.45);text-align:center}.lgc h1{font-size:24px;margin:10px 0 2px}.lgc p{margin:0 0 16px;color:var(--mut);font-size:13px}.lge{width:56px;height:56px;margin:0 auto;border-radius:17px;display:grid;place-items:center;font:700 22px var(--serif);color:#3b2a05;background:linear-gradient(135deg,#f0d489,#b8913a)}.lgc .f{display:block;text-align:left;margin-bottom:12px}.lgc .f span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}.lgc input:not([type=checkbox]){width:100%}.lgo{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:2px 0 14px}.lgo label{display:flex;gap:5px;align-items:center;cursor:pointer}.lgc .btn.pri{width:100%;justify-content:center;padding:12px}.lgl{display:inline-block;margin-top:14px;font-size:12.5px;color:var(--pri);cursor:pointer;text-decoration:underline}.lgm{background:var(--errL);color:var(--err);border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px;text-align:left}body.lock .app,body.lock .bnav,body.lock #skpil{display:none!important}#akunbar{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);color:#cfe3d8;font-size:12.5px}#akunbar .ab-n b{display:block;color:#fff;font-size:13.5px}#akunbar small{display:block;color:rgba(255,255,255,.6);margin:1px 0 8px}#akunbar .ab-b{display:flex;gap:6px}#akunbar button{flex:1;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;border-radius:9px;padding:6px 4px;cursor:pointer;font-size:12px}@media print{#lgn,#akunbar{display:none!important}}';document.head.appendChild(akunCss);
 
+/* ========= MODE DESKTOP DI HP ========= */
+const DESK=document.documentElement.classList.contains('desk'),KECIL=Math.min(screen.width,screen.height)<800;
+function setDesk(on){try{localStorage.setItem('spj_desk',on?'1':'0')}catch(e){}location.reload()}
+if(KECIL){
+ const css=document.createElement('style');css.textContent='.deskb{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;margin-left:auto}#deskfab{position:fixed;right:10px;bottom:10px;z-index:90;border:0;border-radius:22px;padding:10px 16px;font:600 14px sans-serif;background:#0d5a42;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35);opacity:.92;cursor:pointer}@media print{#deskfab{display:none!important}}';document.head.appendChild(css);
+ if(DESK){const f=document.createElement('button');f.id='deskfab';f.textContent='📱 Mode HP';f.onclick=()=>setDesk(false);document.body.appendChild(f)}
+ else{const tp=document.querySelector('.top');if(tp){const b=document.createElement('button');b.className='deskb';b.textContent='🖥 Desktop';b.onclick=()=>setDesk(true);tp.appendChild(b)}}
+}
 /* ========= BOOT ========= */
 load();if(S.spp.length)save();initTheme();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pv').classList.contains('on'))closeDoc();else if($('modals').innerHTML)closeM()}});
