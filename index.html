@@ -2392,14 +2392,15 @@ function cetakRsd(){
  showDoc(sh(h),{title:'Riwayat Belanja per Sumber Dana',orient:'l'});
 }
 /* ========= DAFTAR TANDA TERIMA (otomatis sinkron dengan realisasi) ========= */
-const DTT_JENIS=['Penghasilan Tetap','Tunjangan','Honorarium'];
+const DTT_JENIS=['Penghasilan Tetap','Tunjangan','Honorarium','BLT Dana Desa'];
+const BLT='BLT Dana Desa',isBlt=L=>L&&L.jenis===BLT;
 const TW_NM=['','Triwulan I (Januari – Maret)','Triwulan II (April – Juni)','Triwulan III (Juli – September)','Triwulan IV (Oktober – Desember)'];
 const BLN_NM=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const dttMonR=p=>p>1000?[Math.floor((p-1000)/100),(p-1000)%100]:p>100?[p-100,p-100]:null;
 const dttMonN=p=>{const r=dttMonR(p);return r?r[1]-r[0]+1:3};
 const dttNm=p=>p>1000?'Bulan '+BLN_NM[dttMonR(p)[0]]+' – '+BLN_NM[dttMonR(p)[1]]:p>100?'Bulan '+BLN_NM[p-100]:TW_NM[p];
 const DTT_PER=[1,2,3,4].concat(Array.from({length:12},(_,i)=>101+i));
-const dttJenisAuto=u=>/^\s*penghasilan\s*tetap/i.test(u||'')?'Penghasilan Tetap':/^\s*tunjangan/i.test(u||'')?'Tunjangan':'Honorarium';
+const dttJenisAuto=u=>/\bblt\b|bantuan\s*langsung\s*tunai/i.test(u||'')?'BLT Dana Desa':/^\s*penghasilan\s*tetap/i.test(u||'')?'Penghasilan Tetap':/^\s*tunjangan/i.test(u||'')?'Tunjangan':'Honorarium';
 const dttKel=u=>String(u||'').replace(/^\s*(penghasilan\s*tetap|tunjangan|honorarium|insentif)\s*/i,'').trim();
 function dttTw(){if(!UI.f.dtt)UI.f.dtt={tw:Math.min(4,Math.max(1,Math.ceil((new Date().getMonth()+1)/3)))};return UI.f.dtt.tw}
 function setDttTw(n){dttTw();UI.f.dtt.tw=n;R()}
@@ -2469,12 +2470,13 @@ function dttForm(id,rid){
 }
 function dfRinc(rid){const old=rincOf(DF.rincId),r=rincOf(rid);if(!DF.id&&(!DF.judul||(old&&DF.judul===old.uraian))){DF.kelompok=dttKel(r.uraian);DF.jenis=dttJenisAuto(r.uraian)}DF.judul=r.uraian;DF.rincId=rid;dfRender()}
 function dfP(i,k,val){DF.penerima[i][k]=(k==='harga'||k==='potongan')?num(val):val;dfInfo()}
+function dfJenis(j){DF.jenis=j;dfRender()}
 function dfAdd(){DF.penerima.push({id:uid(),nama:'',jabatan:'',satuan:(DF.penerima.slice(-1)[0]||{}).satuan||'OB',harga:0,potongan:0});dfRender()}
 function dfDel(i){DF.penerima.splice(i,1);if(!DF.penerima.length)DF.penerima.push({id:uid(),nama:'',jabatan:'',satuan:'OB',harga:0,potongan:0});dfRender()}
 function dfPaste(){
  const tx=($('df_paste')||{}).value||'';let n=0;
  tx.split('\n').forEach(ln=>{const c=ln.split(/\t|;/).map(x=>x.trim());if(!c[0])return;const pn=x=>num(String(x||'').replace(/[^0-9.,-]/g,'').replace(/\./g,'').replace(',','.'));
-  DF.penerima.push({id:uid(),nama:c[0],jabatan:c[1]||'',satuan:'OB',harga:pn(c[2]),potongan:pn(c[3])});n++});
+  if(DF.jenis===BLT)DF.penerima.push({id:uid(),nama:c[0],nik:String(c[1]||'').replace(/\D/g,''),jabatan:c[2]||'',satuan:'KPM',harga:pn(c[3]),potongan:0});else DF.penerima.push({id:uid(),nama:c[0],jabatan:c[1]||'',satuan:'OB',harga:pn(c[2]),potongan:pn(c[3])});n++});
  DF.penerima=DF.penerima.filter(p=>p.nama||rd(p.harga));
  if(!DF.penerima.length)DF.penerima.push({id:uid(),nama:'',jabatan:'',satuan:'OB',harga:0,potongan:0});
  dfRender();toast(n?n+' penerima ditambahkan':'Tidak ada baris yang dikenali','ok');
@@ -2486,11 +2488,12 @@ function dfInfo(){
 }
 function dfRender(){
  const rs=S.rinc.map(r=>[r.id,((kegOf(r.kegId)||{}).kode||'')+' · '+r.uraian]);
- const rows=DF.penerima.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+I('dfn'+i,p.nama,'text','onchange="dfP('+i+',\'nama\',this.value)" placeholder="Nama"')+'</td><td>'+I('dfj'+i,p.jabatan,'text','onchange="dfP('+i+',\'jabatan\',this.value)" placeholder="Jabatan"')+'</td><td>'+I('dfs'+i,p.satuan,'text','onchange="dfP('+i+',\'satuan\',this.value)" style="width:64px"')+'</td><td>'+I('dfh'+i,p.harga||'','number','oninput="dfP('+i+',\'harga\',this.value)" placeholder="per bulan"')+'</td><td>'+I('dfk'+i,p.potongan||'','number','oninput="dfP('+i+',\'potongan\',this.value)" placeholder="0"')+'</td><td><button class="btn sm danger" onclick="dfDel('+i+')">×</button></td></tr>').join('');
- const b='<div class="fg">'+F('Rincian Belanja (sumber realisasi) *',SEL('df_rinc',rs,DF.rincId,'onchange="dfRinc(this.value)"'),'s12')+F('Judul Daftar (otomatis = uraian rincian)',I('df_judul',DF.judul,'text','readonly style="background:rgba(0,0,0,.04)"'),'s6')+F('Kelompok (kolom rekap)',I('df_kel',DF.kelompok,'text','onchange="DF.kelompok=this.value"'),'s3')+F('Jenis',SEL('df_jenis',DTT_JENIS.map(j=>[j,j]),DF.jenis,'onchange="DF.jenis=this.value"'),'s3')+F('Angka potongan yang Anda isi adalah',SEL('df_pm',[['bln','per BULAN (dikali volume)'],['tw','per TRIWULAN / 3 bulan (disesuaikan volume)']],DF.potMode||'bln','onchange="DF.potMode=this.value;dfRender()"'),'s12')+F('Cara hitung volume',SEL('df_vm',[['a','Otomatis (mengikuti periode / pengaturan)'],['t','Manual — volume tetap diisi sendiri']],num(DF.volMan)>0?'t':'a','onchange="DF.volMan=this.value===\'t\'?(num(DF.volMan)>0?DF.volMan:1):0;dfRender()"'),'s8')+(num(DF.volMan)>0?F('Volume (bulan)',I('df_vt',DF.volMan,'text','onchange="DF.volMan=num(String(this.value).replace(\',\',\'.\'));dfInfo()" inputmode="decimal"'),'s4','Berlaku untuk setiap periode yang ada realisasinya'):'')+'</div>'+
-  '<div style="font-weight:700;margin:14px 0 6px">Penerima <span class="muted" style="font-weight:400;font-size:12px">· harga satuan &amp; potongan diisi per bulan (volume dihitung otomatis dari realisasi)</span></div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Nama Penerima</th><th>Jabatan</th><th>Satuan</th><th>Harga Satuan / bln (Rp)</th><th>Potongan / '+(DF.potMode==='tw'?'triwulan':'bln')+' (Rp)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ const BL=DF.jenis===BLT;
+ const rows=DF.penerima.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+I('dfn'+i,p.nama,'text','onchange="dfP('+i+',\'nama\',this.value)" placeholder="Nama"')+'</td>'+(BL?'<td>'+I('dfi'+i,p.nik||'','text','onchange="dfP('+i+',\'nik\',this.value)" placeholder="NIK (16 digit)" inputmode="numeric"')+'</td>':'')+'<td>'+I('dfj'+i,p.jabatan,'text','onchange="dfP('+i+',\'jabatan\',this.value)" placeholder="'+(BL?'Alamat / RT':'Jabatan')+'"')+'</td><td>'+I('dfs'+i,p.satuan,'text','onchange="dfP('+i+',\'satuan\',this.value)" style="width:64px"')+'</td><td>'+I('dfh'+i,p.harga||'','number','oninput="dfP('+i+',\'harga\',this.value)" placeholder="per bulan"')+'</td><td>'+I('dfk'+i,p.potongan||'','number','oninput="dfP('+i+',\'potongan\',this.value)" placeholder="0"')+'</td><td><button class="btn sm danger" onclick="dfDel('+i+')">×</button></td></tr>').join('');
+ const b='<div class="fg">'+F('Rincian Belanja (sumber realisasi) *',SEL('df_rinc',rs,DF.rincId,'onchange="dfRinc(this.value)"'),'s12')+F('Judul Daftar (otomatis = uraian rincian)',I('df_judul',DF.judul,'text','readonly style="background:rgba(0,0,0,.04)"'),'s6')+F('Kelompok (kolom rekap)',I('df_kel',DF.kelompok,'text','onchange="DF.kelompok=this.value"'),'s3')+F('Jenis',SEL('df_jenis',DTT_JENIS.map(j=>[j,j]),DF.jenis,'onchange="dfJenis(this.value)"'),'s3')+F('Angka potongan yang Anda isi adalah',SEL('df_pm',[['bln','per BULAN (dikali volume)'],['tw','per TRIWULAN / 3 bulan (disesuaikan volume)']],DF.potMode||'bln','onchange="DF.potMode=this.value;dfRender()"'),'s12')+F('Cara hitung volume',SEL('df_vm',[['a','Otomatis (mengikuti periode / pengaturan)'],['t','Manual — volume tetap diisi sendiri']],num(DF.volMan)>0?'t':'a','onchange="DF.volMan=this.value===\'t\'?(num(DF.volMan)>0?DF.volMan:1):0;dfRender()"'),'s8')+(num(DF.volMan)>0?F('Volume (bulan)',I('df_vt',DF.volMan,'text','onchange="DF.volMan=num(String(this.value).replace(\',\',\'.\'));dfInfo()" inputmode="decimal"'),'s4','Berlaku untuk setiap periode yang ada realisasinya'):'')+'</div>'+
+  '<div style="font-weight:700;margin:14px 0 6px">Penerima <span class="muted" style="font-weight:400;font-size:12px">· harga satuan &amp; potongan diisi per bulan (volume dihitung otomatis dari realisasi)</span></div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Nama Penerima</th>'+(BL?'<th>NIK</th>':'')+'<th>'+(BL?'Alamat / RT':'Jabatan')+'</th><th>Satuan</th><th>'+(BL?'BLT / bln (Rp)':'Harga Satuan / bln (Rp)')+'</th><th>Potongan / '+(DF.potMode==='tw'?'triwulan':'bln')+' (Rp)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<div class="acts" style="margin-top:8px"><button class="btn sm" onclick="dfAdd()">+ Tambah Penerima</button></div>'+
-  '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Tempel banyak penerima sekaligus</summary><div style="margin-top:8px">'+TA('df_paste','','placeholder="Satu penerima per baris: Nama ; Jabatan ; Harga satuan ; Potongan (opsional)&#10;Contoh: Eka Saputra ; Kaur Keuangan ; 3360000 ; 254400"')+'<div class="acts" style="margin-top:6px"><button class="btn sm" onclick="dfPaste()">Tambahkan dari tempelan</button></div></div></details><div id="df_info" style="margin-top:12px"></div>';
+  '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Tempel banyak penerima sekaligus</summary><div style="margin-top:8px">'+TA('df_paste','','placeholder="'+(BL?'Satu penerima per baris: Nama ; NIK ; Alamat/RT ; Jumlah BLT per bulan&#10;Contoh: Siti Aminah ; 6408051234560001 ; RT 02 ; 300000':'Satu penerima per baris: Nama ; Jabatan ; Harga satuan ; Potongan (opsional)&#10;Contoh: Eka Saputra ; Kaur Keuangan ; 3360000 ; 254400')+'"')+'<div class="acts" style="margin-top:6px"><button class="btn sm" onclick="dfPaste()">Tambahkan dari tempelan</button></div></div></details><div id="df_info" style="margin-top:12px"></div>';
  openM(DF.id?'Ubah Daftar Tanda Terima':'Daftar Tanda Terima Baru',b,btn('Batal','closeM()')+btn('Simpan','dfSave()','pri'),true);dfInfo();
 }
 function dfSave(){
@@ -2502,7 +2505,7 @@ function dfSave(){
  if(ps.some(p=>!p.nama.trim()))return toast('Setiap penerima harus punya nama','err');
  if(ps.some(p=>rd(p.harga)<=0))return toast('Harga satuan per bulan harus lebih dari 0','err');
  const dup=S.dtl.find(x=>x.rincId===DF.rincId&&x.id!==DF.id);if(dup)return toast('Rincian ini sudah punya daftar: "'+dup.judul+'". Ubah daftar tersebut atau pilih rincian lain.','err');
- const o={id:DF.id,rincId:DF.rincId,judul:DF.judul.trim(),kelompok:(DF.kelompok||'').trim(),jenis:DF.jenis,potMode:DF.potMode==='tw'?'tw':'bln',volMan:num(DF.volMan)>0?num(DF.volMan):0,penerima:ps.map(p=>({id:p.id||uid(),nama:p.nama.trim(),jabatan:(p.jabatan||'').trim(),satuan:(p.satuan||'OB').trim()||'OB',harga:rd(p.harga),potongan:rd(p.potongan)}))};
+ const o={id:DF.id,rincId:DF.rincId,judul:DF.judul.trim(),kelompok:(DF.kelompok||'').trim(),jenis:DF.jenis,potMode:DF.potMode==='tw'?'tw':'bln',volMan:num(DF.volMan)>0?num(DF.volMan):0,penerima:ps.map(p=>({id:p.id||uid(),nama:p.nama.trim(),jabatan:(p.jabatan||'').trim(),satuan:(p.satuan||'OB').trim()||'OB',harga:rd(p.harga),potongan:rd(p.potongan),nik:String(p.nik||'').replace(/\D/g,'')}))};
  if(DF.id)Object.assign(byId(S.dtl,DF.id),o);else{o.id=uid();S.dtl.push(o)}
  save();closeM();R();toast('Daftar tersimpan','ok');
 }
@@ -2601,6 +2604,7 @@ const dttTw3=tw=>esc(dttNm(tw))+' · Tahun Anggaran '+esc(S.cfg.tahun);
 function dttSheet(L,h,tw){
  const r=rincOf(L.rincId),k=kegOf(r.kegId)||{},sd=r.sumber?sumberNama(r.sumber)+' ('+r.sumber+')':'-',n=h.rows.length;
  const single=n<=9,rh=single?(n<=4?13.7:n===5?11.7:n===6?10.8:n===7?10.3:n===8?10:9.1):8.6;
+ if(isBlt(L))return dttSheetBlt(L,h,tw,r,k,sd,rh);
  const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td>'+esc(x.p.nama)+'</td><td>'+esc(x.p.jabatan)+'</td><td class="c">'+dttVol(h.vol)+'</td><td class="c">'+esc(x.p.satuan)+'</td><td class="r">'+dttRp(x.p.harga)+'</td><td class="r b">'+dttRp(x.jml)+'</td><td class="r">'+(x.pot?dttRp(x.pot):'-')+'</td><td class="r b">'+dttRp(x.net)+'</td><td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
  const thd='<thead><tr><th style="width:11.2mm">No</th><th>Nama Penerima</th><th>Jabatan</th><th style="width:15.5mm">Volume</th><th style="width:19.9mm">Satuan</th><th style="width:30.2mm">Harga Satuan</th><th style="width:31.3mm">Jumlah</th><th style="width:26mm">Potongan</th><th style="width:31.5mm">Diterima</th><th style="width:59.4mm">Tanda Tangan</th></tr></thead>';
  const tot='<tr class="st lj"><td colspan="6" class="c" style="background:#eaeaea">JUMLAH</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.jml)+'</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.pot)+'</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.net)+'</td><td style="background:#eaeaea"></td></tr>';
@@ -2609,6 +2613,16 @@ function dttSheet(L,h,tw){
  return pages.map((pr,pi)=>{
   const first=pi===0,last=pi===pages.length-1;
   return sh('<div class="dtx">'+dttKop()+(first?dttHead('Daftar Tanda Penerimaan',esc(L.judul).toUpperCase(),false,'')+'<div class="t2 n">'+dttTw3(tw)+'</div><div class="t3">Kegiatan: '+esc(k.kode||'')+' — '+esc(k.nama||'')+' › '+esc(r.uraian)+' · Sumber Dana: '+esc(sd)+'</div>':'<div class="t3" style="margin-top:2mm">'+esc(L.judul)+' (lanjutan)</div>')+
+   (pr.length?'<table>'+thd+'<tbody>'+pr.map(x=>x.html).join('')+(last?tot:'')+'</tbody></table>':'')+(last?foot:'')+'</div>')}).join('');
+}
+function dttSheetBlt(L,h,tw,r,k,sd,rh){
+ const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td>'+esc(x.p.nama)+'</td><td class="c">'+esc(x.p.nik||'')+'</td><td>'+esc(x.p.jabatan)+'</td><td class="c">'+dttVol(h.vol)+' bln</td><td class="r">'+dttRp(x.p.harga)+'</td><td class="r b">'+dttRp(x.net)+'</td><td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
+ const thd='<thead><tr><th style="width:11mm">No</th><th>Nama Penerima (KPM)</th><th style="width:44mm">NIK</th><th style="width:46mm">Alamat / RT</th><th style="width:20mm">Jumlah Bulan</th><th style="width:30mm">BLT per Bulan (Rp)</th><th style="width:32mm">Jumlah Diterima (Rp)</th><th style="width:56mm">Tanda Tangan / Cap Jempol</th></tr></thead>';
+ const tot='<tr class="st lj"><td colspan="6" class="c" style="background:#eaeaea">JUMLAH</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.net)+'</td><td style="background:#eaeaea"></td></tr>';
+ const foot='<div class="ter">Terbilang: <b>'+tb(h.net)+'</b></div>'+dttSign();
+ const pages=dttPaginate(rows,137,148,41);
+ return pages.map((pr,pi)=>{const first=pi===0,last=pi===pages.length-1;
+  return sh('<div class="dtx">'+dttKop()+(first?dttHead('Daftar Tanda Penerimaan Bantuan Langsung Tunai (BLT) Dana Desa',esc(L.judul).toUpperCase(),false,'')+'<div class="t2 n">'+dttTw3(tw)+'</div><div class="t3">Kegiatan: '+esc(k.kode||'')+' — '+esc(k.nama||'')+' › '+esc(r.uraian)+' · Sumber Dana: '+esc(sd)+'</div>':'<div class="t3" style="margin-top:2mm">'+esc(L.judul)+' (lanjutan)</div>')+
    (pr.length?'<table>'+thd+'<tbody>'+pr.map(x=>x.html).join('')+(last?tot:'')+'</tbody></table>':'')+(last?foot:'')+'</div>')}).join('');
 }
 function dttCover(j,ls,tw){
