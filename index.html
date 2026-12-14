@@ -329,7 +329,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea{back
    <a data-p="set" onclick="go('set')"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pengaturan &amp; Cadangan</a>
    <a data-p="usr" onclick="go('usr')"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Pengguna &amp; Login</a>
   </nav>
-  <div class="sidef"><div id="sidef"></div><select id="zsel" class="zsel" onchange="setZoom(this.value)" title="Ukuran tampilan"><option value="0.7">Tampilan 70%</option><option value="0.8">Tampilan 80%</option><option value="0.9">Tampilan 90%</option><option value="1">Tampilan 100%</option><option value="1.1">Tampilan 110%</option></select><button id="thbtn" onclick="toggleTheme()">🌙 Mode Gelap</button></div>
+  <div class="sidef"><div id="sidef"></div><select id="zsel" class="zsel" onchange="setZoom(this.value)" title="Ukuran tampilan"><option value="0.7">Tampilan 70%</option><option value="0.8">Tampilan 80%</option><option value="0.9">Tampilan 90%</option><option value="1">Tampilan 100%</option><option value="1.1">Tampilan 110%</option></select><button id="refbtn" onclick="segarkan()" title="Muat versi terbaru aplikasi dan sinkronkan data">🔄 Segarkan Aplikasi</button><button id="thbtn" onclick="toggleTheme()">🌙 Mode Gelap</button></div>
  </aside>
  <div class="wrap">
   <div class="top"><button onclick="toggleNav()" title="Tampilkan menu" aria-label="Tampilkan menu">☰</button><b style="font-family:Georgia,serif">SPJ Desa</b></div>
@@ -445,7 +445,8 @@ function sppUrutkan(){
  (S.mut||[]).forEach(m=>{if(!m.sppId||!/^Otomatis untuk belanja/.test(m.ket||''))return;const s=S.spp.find(x=>x.id===m.sppId);if(s)m.ket='Otomatis untuk belanja '+s.no});
 }
 let AKUN_RO=false,SK_AP=0;
-function save(){if(AKUN_RO&&!SK_AP)return;sppUrutkan();rev++;LC=null;try{localStorage.setItem(KEY,JSON.stringify(S));memOnly=false}catch(e){memOnly=true;toast('Penyimpanan browser gagal/penuh — segera unduh cadangan JSON','err')}}
+function dttSelaras(){(S.dtl||[]).forEach(L=>{const r=rincOf(L.rincId);if(r&&r.uraian&&L.judul!==r.uraian)L.judul=r.uraian})}
+function save(){if(AKUN_RO&&!SK_AP)return;sppUrutkan();dttSelaras();rev++;LC=null;try{localStorage.setItem(KEY,JSON.stringify(S));memOnly=false}catch(e){memOnly=true;toast('Penyimpanan browser gagal/penuh — segera unduh cadangan JSON','err')}}
 function toast(m,t){const d=document.createElement('div');d.className='toast '+(t||'');d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),t==='err'?6000:3200)}
 const byId=(a,id)=>a.find(x=>x.id===id);
 const sumB=a=>a.reduce((s,x)=>s+rd(x),0);
@@ -2466,7 +2467,7 @@ function dttForm(id,rid){
   DF={id:null,rincId:r.id,judul:r.uraian,kelompok:dttKel(r.uraian),jenis:dttJenisAuto(r.uraian),potMode:'bln',penerima:[{id:uid(),nama:'',jabatan:'',satuan:'OB',harga:0,potongan:0}]}}
  dfRender();
 }
-function dfRinc(rid){const old=rincOf(DF.rincId),r=rincOf(rid);if(!DF.id&&(!DF.judul||(old&&DF.judul===old.uraian))){DF.judul=r.uraian;DF.kelompok=dttKel(r.uraian);DF.jenis=dttJenisAuto(r.uraian)}DF.rincId=rid;dfRender()}
+function dfRinc(rid){const old=rincOf(DF.rincId),r=rincOf(rid);if(!DF.id&&(!DF.judul||(old&&DF.judul===old.uraian))){DF.kelompok=dttKel(r.uraian);DF.jenis=dttJenisAuto(r.uraian)}DF.judul=r.uraian;DF.rincId=rid;dfRender()}
 function dfP(i,k,val){DF.penerima[i][k]=(k==='harga'||k==='potongan')?num(val):val;dfInfo()}
 function dfAdd(){DF.penerima.push({id:uid(),nama:'',jabatan:'',satuan:(DF.penerima.slice(-1)[0]||{}).satuan||'OB',harga:0,potongan:0});dfRender()}
 function dfDel(i){DF.penerima.splice(i,1);if(!DF.penerima.length)DF.penerima.push({id:uid(),nama:'',jabatan:'',satuan:'OB',harga:0,potongan:0});dfRender()}
@@ -2486,14 +2487,14 @@ function dfInfo(){
 function dfRender(){
  const rs=S.rinc.map(r=>[r.id,((kegOf(r.kegId)||{}).kode||'')+' · '+r.uraian]);
  const rows=DF.penerima.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+I('dfn'+i,p.nama,'text','onchange="dfP('+i+',\'nama\',this.value)" placeholder="Nama"')+'</td><td>'+I('dfj'+i,p.jabatan,'text','onchange="dfP('+i+',\'jabatan\',this.value)" placeholder="Jabatan"')+'</td><td>'+I('dfs'+i,p.satuan,'text','onchange="dfP('+i+',\'satuan\',this.value)" style="width:64px"')+'</td><td>'+I('dfh'+i,p.harga||'','number','oninput="dfP('+i+',\'harga\',this.value)" placeholder="per bulan"')+'</td><td>'+I('dfk'+i,p.potongan||'','number','oninput="dfP('+i+',\'potongan\',this.value)" placeholder="0"')+'</td><td><button class="btn sm danger" onclick="dfDel('+i+')">×</button></td></tr>').join('');
- const b='<div class="fg">'+F('Rincian Belanja (sumber realisasi) *',SEL('df_rinc',rs,DF.rincId,'onchange="dfRinc(this.value)"'),'s12')+F('Judul Daftar *',I('df_judul',DF.judul,'text','onchange="DF.judul=this.value"'),'s6')+F('Kelompok (kolom rekap)',I('df_kel',DF.kelompok,'text','onchange="DF.kelompok=this.value"'),'s3')+F('Jenis',SEL('df_jenis',DTT_JENIS.map(j=>[j,j]),DF.jenis,'onchange="DF.jenis=this.value"'),'s3')+F('Angka potongan yang Anda isi adalah',SEL('df_pm',[['bln','per BULAN (dikali volume)'],['tw','per TRIWULAN / 3 bulan (disesuaikan volume)']],DF.potMode||'bln','onchange="DF.potMode=this.value;dfRender()"'),'s12')+F('Cara hitung volume',SEL('df_vm',[['a','Otomatis (mengikuti periode / pengaturan)'],['t','Manual — volume tetap diisi sendiri']],num(DF.volMan)>0?'t':'a','onchange="DF.volMan=this.value===\'t\'?(num(DF.volMan)>0?DF.volMan:1):0;dfRender()"'),'s8')+(num(DF.volMan)>0?F('Volume (bulan)',I('df_vt',DF.volMan,'text','onchange="DF.volMan=num(String(this.value).replace(\',\',\'.\'));dfInfo()" inputmode="decimal"'),'s4','Berlaku untuk setiap periode yang ada realisasinya'):'')+'</div>'+
+ const b='<div class="fg">'+F('Rincian Belanja (sumber realisasi) *',SEL('df_rinc',rs,DF.rincId,'onchange="dfRinc(this.value)"'),'s12')+F('Judul Daftar (otomatis = uraian rincian)',I('df_judul',DF.judul,'text','readonly style="background:rgba(0,0,0,.04)"'),'s6')+F('Kelompok (kolom rekap)',I('df_kel',DF.kelompok,'text','onchange="DF.kelompok=this.value"'),'s3')+F('Jenis',SEL('df_jenis',DTT_JENIS.map(j=>[j,j]),DF.jenis,'onchange="DF.jenis=this.value"'),'s3')+F('Angka potongan yang Anda isi adalah',SEL('df_pm',[['bln','per BULAN (dikali volume)'],['tw','per TRIWULAN / 3 bulan (disesuaikan volume)']],DF.potMode||'bln','onchange="DF.potMode=this.value;dfRender()"'),'s12')+F('Cara hitung volume',SEL('df_vm',[['a','Otomatis (mengikuti periode / pengaturan)'],['t','Manual — volume tetap diisi sendiri']],num(DF.volMan)>0?'t':'a','onchange="DF.volMan=this.value===\'t\'?(num(DF.volMan)>0?DF.volMan:1):0;dfRender()"'),'s8')+(num(DF.volMan)>0?F('Volume (bulan)',I('df_vt',DF.volMan,'text','onchange="DF.volMan=num(String(this.value).replace(\',\',\'.\'));dfInfo()" inputmode="decimal"'),'s4','Berlaku untuk setiap periode yang ada realisasinya'):'')+'</div>'+
   '<div style="font-weight:700;margin:14px 0 6px">Penerima <span class="muted" style="font-weight:400;font-size:12px">· harga satuan &amp; potongan diisi per bulan (volume dihitung otomatis dari realisasi)</span></div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Nama Penerima</th><th>Jabatan</th><th>Satuan</th><th>Harga Satuan / bln (Rp)</th><th>Potongan / '+(DF.potMode==='tw'?'triwulan':'bln')+' (Rp)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<div class="acts" style="margin-top:8px"><button class="btn sm" onclick="dfAdd()">+ Tambah Penerima</button></div>'+
   '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Tempel banyak penerima sekaligus</summary><div style="margin-top:8px">'+TA('df_paste','','placeholder="Satu penerima per baris: Nama ; Jabatan ; Harga satuan ; Potongan (opsional)&#10;Contoh: Eka Saputra ; Kaur Keuangan ; 3360000 ; 254400"')+'<div class="acts" style="margin-top:6px"><button class="btn sm" onclick="dfPaste()">Tambahkan dari tempelan</button></div></div></details><div id="df_info" style="margin-top:12px"></div>';
  openM(DF.id?'Ubah Daftar Tanda Terima':'Daftar Tanda Terima Baru',b,btn('Batal','closeM()')+btn('Simpan','dfSave()','pri'),true);dfInfo();
 }
 function dfSave(){
- DF.judul=v('df_judul')||DF.judul;
+ {const rr=rincOf(DF.rincId);DF.judul=(rr&&rr.uraian)||v('df_judul')||DF.judul}
  if(!DF.rincId||!rincOf(DF.rincId))return toast('Pilih rincian belanja','err');
  if(!DF.judul.trim())return toast('Judul daftar wajib diisi','err');
  const ps=DF.penerima.filter(p=>p.nama.trim()||rd(p.harga));
@@ -3460,7 +3461,7 @@ function akunBar(){
  e.innerHTML='<div class="ab-n">👤 <b>'+esc(AUTH.nama)+'</b><small>'+esc(ROLES[AUTH.role]||'')+' · '+esc(AUTH.user)+'</small></div><div class="ab-b"><button onclick="akunSaya()">Akun Saya</button><button onclick="akunKeluar()">Keluar</button></div>';
 }
 function akunMulai(){
- akunPeran();R();
+ dttSelaras();akunPeran();R();
  if(!AKUN_BOOT){AKUN_BOOT=true;skBoot()}
 }
 function akunBoot(){
@@ -3611,11 +3612,20 @@ document.addEventListener('click',e=>{
  if(!el)return;
  if(el.tagName==='LABEL'&&!el.querySelector('input[type=file]'))return;
  const oc=(el.getAttribute('onclick')||''),tx=(el.textContent||'').trim();
- if(/^\s*(go|setTab|toggleNav|toggleTheme|setZoom|setDesk|closeM|closeDoc|akun|lgn|cetak|pdCetak|showDoc|window\.print|print|rkp|urk|nav)/i.test(oc)||/^(Cetak|Unduh|Tutup|Keluar|Akun Saya|Lihat|×)/i.test(tx)){if(!/^\s*(akunHapus|akunForm|akunSimpan)/.test(oc))return}
+ if(/^\s*(go|setTab|toggleNav|toggleTheme|setZoom|setDesk|segarkan|closeM|closeDoc|akun|lgn|cetak|pdCetak|showDoc|window\.print|print|rkp|urk|nav)/i.test(oc)||/^(Cetak|Unduh|Tutup|Keluar|Akun Saya|Lihat|×)/i.test(tx)){if(!/^\s*(akunHapus|akunForm|akunSimpan)/.test(oc))return}
  e.stopPropagation();e.preventDefault();toast('Akun Pembaca hanya dapat melihat dan mencetak','err');
 },true);
 const akunCss=document.createElement('style');akunCss.id='css-akun';akunCss.textContent='#lgn{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:linear-gradient(160deg,#041f17,#09392a 55%,#0d5a42)}.lgc{background:var(--card);color:var(--ink);border-radius:22px;width:380px;max-width:100%;padding:30px 26px 24px;box-shadow:0 28px 80px rgba(0,0,0,.45);text-align:center}.lgc h1{font-size:24px;margin:10px 0 2px}.lgc p{margin:0 0 16px;color:var(--mut);font-size:13px}.lge{width:56px;height:56px;margin:0 auto;border-radius:17px;display:grid;place-items:center;font:700 22px var(--serif);color:#3b2a05;background:linear-gradient(135deg,#f0d489,#b8913a)}.lgc .f{display:block;text-align:left;margin-bottom:12px}.lgc .f span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}.lgc input:not([type=checkbox]){width:100%}.lgo{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:2px 0 14px}.lgo label{display:flex;gap:5px;align-items:center;cursor:pointer}.lgc .btn.pri{width:100%;justify-content:center;padding:12px}.lgl{display:inline-block;margin-top:14px;font-size:12.5px;color:var(--pri);cursor:pointer;text-decoration:underline}.lgm{background:var(--errL);color:var(--err);border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px;text-align:left}body.lock .app,body.lock .bnav,body.lock #skpil{display:none!important}#akunbar{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);color:#cfe3d8;font-size:12.5px}#akunbar .ab-n b{display:block;color:#fff;font-size:13.5px}#akunbar small{display:block;color:rgba(255,255,255,.6);margin:1px 0 8px}#akunbar .ab-b{display:flex;gap:6px}#akunbar button{flex:1;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;border-radius:9px;padding:6px 4px;cursor:pointer;font-size:12px}@media print{#lgn,#akunbar{display:none!important}}';document.head.appendChild(akunCss);
 
+/* ========= SEGARKAN / PERBARUI APLIKASI ========= */
+async function segarkan(){
+ toast('Menyegarkan… memuat versi terbaru','ok');
+ try{if(typeof SKC!=='undefined'&&SKC&&navigator.onLine&&typeof skSinkron==='function')await Promise.race([skSinkron(true),new Promise(r=>setTimeout(r,8000))])}catch(e){}
+ try{if('serviceWorker' in navigator){const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(r=>r.unregister()))}}catch(e){}
+ try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(n=>caches.delete(n)))}}catch(e){}
+ const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());
+}
+(function(){const tp=document.querySelector('.top');if(tp){const b=document.createElement('button');b.className='deskb';b.textContent='🔄';b.title='Segarkan aplikasi';b.style.marginLeft='auto';b.onclick=segarkan;tp.appendChild(b);const c=document.createElement('style');c.textContent='.deskb{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer}.deskb+.deskb{margin-left:6px!important}';document.head.appendChild(c)}})();
 /* ========= MODE DESKTOP DI HP ========= */
 const DESK=document.documentElement.classList.contains('desk'),KECIL=Math.min(screen.width,screen.height)<800;
 function setDesk(on){try{localStorage.setItem('spj_desk',on?'1':'0')}catch(e){}location.reload()}
