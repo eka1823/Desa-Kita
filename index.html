@@ -3243,11 +3243,6 @@ function navAlbumBuka(id){UI.alId=id;R();window.scrollTo(0,0)}
 function navAlbumTutup(){UI.alId=null;R()}
 function navAlbum(){UI.alId=null;go('album')}
 function navFotoView(id){fotoView(id)}
-function alDetail(a){
- const k=kegOf(a.kegId)||{},l=a.foto||[];
- return head(esc(a.nama),tglID(a.tgl)+(k.kode?' · '+esc(k.kode)+' '+esc(k.nama||''):'')+(a.ket?' · '+esc(a.ket):''),btn('← Semua Album','navAlbumTutup()')+btn('📷 Ambil Foto','alOpen(\''+a.id+'\',true)','pri')+btn('🖼 Dari Galeri','alOpen(\''+a.id+'\',false)','pri')+(l.length?btn('Cetak Album','cetakAlbum(\''+a.id+'\')')+btn('Unduh ZIP','alZip(\''+a.id+'\')'):'')+btn('Ubah','alForm(\''+a.id+'\')')+btn('Hapus Album','alHapus(\''+a.id+'\')','danger'))+
-  '<div class="card"><div class="cb">'+(l.length?'<div class="ftg">'+l.map((f,i)=>'<div class="ftc"><img data-fid="'+f.id+'" alt="" onclick="navFotoView(\''+f.id+'\')"><input type="text" value="'+esc(f.cap||'')+'" placeholder="Keterangan foto" onchange="alCap(\''+a.id+'\','+i+',this.value)"><button class="btn sm danger" onclick="alFotoDel(\''+a.id+'\','+i+')">× Hapus</button></div>').join('')+'</div>':'<p class="muted">Album masih kosong. Gunakan tombol <b>Ambil Foto</b> atau <b>Dari Galeri</b> di atas.</p>')+'<div class="muted" style="font-size:12px;margin-top:10px">'+l.length+' foto · otomatis dikompres</div></div></div>';
-}
 function alForm(id){
  const a=id?alOf(id):{nama:'',tgl:today(),kegId:'',ket:''};
  openM(id?'Ubah Album':'Album Baru','<div class="fg">'+F('Nama album *',I('al_n',a.nama,'text','placeholder="mis. Pembangunan Jalan RT 02"'),'s12')+F('Tanggal',I('al_t',a.tgl,'date'),'s4')+F('Kegiatan (opsional)',SEL('al_k',[['','— tidak dikaitkan —']].concat(S.keg.map(k=>[k.id,k.kode+' · '+k.nama])),a.kegId),'s8')+F('Keterangan',I('al_ket',a.ket||'','text'),'s12')+'</div>',btn('Batal','closeM()')+btn('Simpan','alSimpan(\''+(id||'')+'\')','pri'));
@@ -3259,7 +3254,7 @@ function alSimpan(id){
  if(id)Object.assign(alOf(id),o);else{const a=Object.assign({id:uid(),foto:[]},o);S.album.push(a);UI.alId=a.id}
  save();closeM();R();toast('Album tersimpan','ok');
 }
-async function alHapus(id){const a=alOf(id);if(!await ask('Hapus album "'+a.nama+'" beserta '+(a.foto||[]).length+' fotonya?','Hapus',true))return;(a.foto||[]).forEach(f=>fotoDel(f.id));S.album=S.album.filter(x=>x.id!==id);UI.alId=null;save();R()}
+async function alHapus(id){const a=alOf(id);if(!await ask('Hapus album "'+a.nama+'" beserta '+(a.foto||[]).length+' fotonya?','Hapus',true))return;(a.foto||[]).forEach(f=>{fotoDel(f.id);ALSEL.delete(f.id)});S.album=S.album.filter(x=>x.id!==id);UI.alId=null;save();R()}
 function alCap(id,i,val){const a=alOf(id);if(a&&a.foto[i]){a.foto[i].cap=val;save()}}
 async function alFotoDel(id,i){const a=alOf(id);if(!a||!a.foto[i])return;if(!await ask('Hapus foto ini?','Hapus',true))return;const f=a.foto.splice(i,1)[0];fotoDel(f.id);save();R()}
 function alOpen(id,cam){const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','environment');else i.multiple=true;i.onchange=()=>alTambah(id,[...i.files]);i.click()}
@@ -3282,18 +3277,50 @@ async function alQuickGo(){
  if(id==='__baru'){const n=v('aq_n');if(!n)return toast('Isi nama album','err');const a={id:uid(),nama:n,tgl:today(),kegId:'',ket:'',foto:[]};S.album.push(a);id=a.id}
  closeM();UI.alId=id;await alTambah(id,ALQ);ALQ=[];
 }
-async function cetakAlbum(id){
- const a=alOf(id);if(!a||!(a.foto||[]).length)return toast('Album masih kosong','err');
- const k=kegOf(a.kegId)||{},imgs=[];for(const f of a.foto)imgs.push({d:await fotoGet(f.id),cap:f.cap||''});
- const per=4,pages=Math.ceil(imgs.length/per);let h='';
- for(let p=0;p<pages;p++){const part=imgs.slice(p*per,p*per+per);
-  h+=sh(kop(true)+dTitle('DOKUMENTASI KEGIATAN')+'<div class="dno">'+esc(a.nama)+' · '+tglID(a.tgl)+(k.kode?' · '+esc(k.kode)+' '+esc(k.nama||''):'')+(p?' (lanjutan)':'')+'</div>'+
-   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm">'+part.map((x,i)=>'<div style="border:1px solid #444;padding:2mm;page-break-inside:avoid"><div style="height:70mm;display:flex;align-items:center;justify-content:center;background:#f4f4f4">'+(x.d?'<img src="'+x.d+'" style="max-width:100%;max-height:70mm">':'<span style="color:#999">foto tidak tersedia</span>')+'</div><div style="font-size:9pt;margin-top:1.5mm"><b>Foto '+(p*per+i+1)+'.</b> '+esc(x.cap)+'</div></div>').join('')+'</div>'+
-   (p===pages-1?sig([{pre:'Mengetahui,',...pej.kades()},{pre:'&nbsp;',...pej.bend()}],a.tgl||today()):''));}
- showDoc(h,{orient:'p',title:'Album '+a.nama});setTimeout(fotoHydrate,100);
+let ALSEL=new Set(),ALFIL='';
+const alKeg=(a,f)=>f.kegId||a.kegId||'';
+const alKegLbl=kid=>{const k=kid&&kegOf(kid);return k?k.kode+' · '+k.nama:'Tanpa kegiatan'};
+function alDetail(a){
+ const l=a.foto||[],kegs=[...new Set(l.map(f=>alKeg(a,f)))];
+ if(ALFIL&&!kegs.includes(ALFIL))ALFIL='';
+ const vis=l.map((f,i)=>({f,i})).filter(x=>!ALFIL||alKeg(a,x.f)===ALFIL);
+ const ns=l.filter(f=>ALSEL.has(f.id)).length,k=kegOf(a.kegId)||{};
+ const bar=l.length?'<div class="card" style="margin-bottom:12px"><div class="cb"><div class="acts" style="flex-wrap:wrap;align-items:center">'+
+  (kegs.length>1?'<select onchange="alFilter(this.value)" style="max-width:260px"><option value="">Semua kegiatan ('+l.length+')</option>'+kegs.map(g=>'<option value="'+esc(g||'-')+'"'+((g||'-')===(ALFIL||'')?' selected':'')+'>'+esc(alKegLbl(g))+' ('+l.filter(f=>alKeg(a,f)===g).length+')</option>').join('')+'</select>':'')+
+  btn('Pilih Semua','navAlSel(\''+a.id+'\',1)')+btn('Kosongkan Pilihan','navAlSel(\''+a.id+'\',0)')+
+  '<button class="btn pri" id="al_nsel" onclick="cetakAlbum(\''+a.id+'\',\'sel\')">Cetak Terpilih ('+ns+')</button>'+
+  btn('Cetak Semua','cetakAlbum(\''+a.id+'\',\'all\')')+btn('Cetak per Kegiatan','cetakAlbum(\''+a.id+'\',\'keg\')')+
+  btn('Atur Kegiatan Terpilih','alAturKeg(\''+a.id+'\')')+btn('Unduh ZIP','alZip(\''+a.id+'\')')+
+  '</div><div class="muted" style="font-size:12px;margin-top:6px">Centang foto yang mau dicetak. Gunakan <b>Atur Kegiatan Terpilih</b> untuk memisahkan foto ke kegiatan lain, lalu <b>Cetak per Kegiatan</b> untuk satu lembar dokumentasi tiap kegiatan.</div></div></div>':'';
+ return head(esc(a.nama),tglID(a.tgl)+(k.kode?' · '+esc(k.kode)+' '+esc(k.nama||''):'')+(a.ket?' · '+esc(a.ket):''),btn('← Semua Album','navAlbumTutup()')+btn('📷 Ambil Foto','alOpen(\''+a.id+'\',true)','pri')+btn('🖼 Dari Galeri','alOpen(\''+a.id+'\',false)','pri')+btn('Ubah','alForm(\''+a.id+'\')')+btn('Hapus Album','alHapus(\''+a.id+'\')','danger'))+bar+
+  '<div class="card"><div class="cb">'+(vis.length?'<div class="ftg">'+vis.map(({f,i})=>'<div class="ftc"><label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" '+(ALSEL.has(f.id)?'checked ':'')+'onchange="alPilih(\''+f.id+'\',this.checked)"> Pilih</label><img data-fid="'+f.id+'" alt="" onclick="navFotoView(\''+f.id+'\')"><input type="text" value="'+esc(f.cap||'')+'" placeholder="Keterangan foto" onchange="alCap(\''+a.id+'\','+i+',this.value)"><div class="muted" style="font-size:11px;line-height:1.2">'+esc(alKegLbl(alKeg(a,f)))+'</div><button class="btn sm danger" onclick="alFotoDel(\''+a.id+'\','+i+')">× Hapus</button></div>').join('')+'</div>':'<p class="muted">'+(l.length?'Tidak ada foto untuk kegiatan ini.':'Album masih kosong. Gunakan tombol <b>Ambil Foto</b> atau <b>Dari Galeri</b> di atas.')+'</p>')+'<div class="muted" style="font-size:12px;margin-top:10px">'+l.length+' foto · otomatis dikompres</div></div></div>';
+}
+function alFilter(v){ALFIL=v==='-'?'':v;R()}
+function alPilih(fid,on){if(on)ALSEL.add(fid);else ALSEL.delete(fid);const a=UI.alId&&alOf(UI.alId),e=$('al_nsel');if(e&&a)e.textContent='Cetak Terpilih ('+(a.foto||[]).filter(f=>ALSEL.has(f.id)).length+')'}
+function navAlSel(id,on){const a=alOf(id);(a.foto||[]).filter(f=>!ALFIL||alKeg(a,f)===ALFIL).forEach(f=>on?ALSEL.add(f.id):ALSEL.delete(f.id));R()}
+function alAturKeg(id){
+ const a=alOf(id),n=(a.foto||[]).filter(f=>ALSEL.has(f.id)).length;if(!n)return toast('Centang foto yang mau diatur kegiatannya','err');
+ openM('Atur kegiatan untuk '+n+' foto','<div class="fg">'+F('Kegiatan',SEL('ak_k',[['','— ikut kegiatan album —']].concat(S.keg.map(k=>[k.id,k.kode+' · '+k.nama])),''),'s12')+'</div><p class="muted" style="font-size:12.5px">Foto yang dipilih akan dipisah ke kegiatan ini saat Cetak per Kegiatan.</p>',btn('Batal','closeM()')+btn('Terapkan','alAturGo(\''+id+'\')','pri'));
+}
+function alAturGo(id){const a=alOf(id),kid=v('ak_k');(a.foto||[]).forEach(f=>{if(ALSEL.has(f.id)){if(kid)f.kegId=kid;else delete f.kegId}});save();closeM();R();toast('Kegiatan foto diatur','ok')}
+async function cetakAlbum(id,mode){
+ const a=alOf(id);let l=(a.foto||[]).slice();
+ if(mode==='sel')l=l.filter(f=>ALSEL.has(f.id));else if(ALFIL&&mode!=='keg')l=l.filter(f=>alKeg(a,f)===ALFIL);
+ if(!l.length)return toast(mode==='sel'?'Centang foto yang mau dicetak':'Album masih kosong','err');
+ let groups;
+ if(mode==='keg'){const m=new Map();l.forEach(f=>{const g=alKeg(a,f);if(!m.has(g))m.set(g,[]);m.get(g).push(f)});groups=[...m].map(([kid,fs])=>({kid,fs}))}
+ else{const ks=[...new Set(l.map(f=>alKeg(a,f)))];groups=[{kid:ks.length===1?ks[0]:a.kegId||'',fs:l}]}
+ const DM={};for(const g of groups)for(const f of g.fs)DM[f.id]=await fotoGet(f.id);
+ const per=4;let h='';
+ groups.forEach(g=>{const pages=Math.ceil(g.fs.length/per),k=kegOf(g.kid)||{};
+  for(let p=0;p<pages;p++){const part=g.fs.slice(p*per,p*per+per);
+   h+=sh(kop(true)+dTitle('DOKUMENTASI KEGIATAN')+'<div class="dno">'+esc(a.nama)+' · '+tglID(a.tgl)+(k.kode?' · '+esc(k.kode)+' '+esc(k.nama||''):'')+(p?' (lanjutan)':'')+'</div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm">'+part.map((f,i)=>'<div style="border:1px solid #444;padding:2mm;page-break-inside:avoid"><div style="height:70mm;display:flex;align-items:center;justify-content:center;background:#f4f4f4">'+(DM[f.id]?'<img src="'+DM[f.id]+'" style="max-width:100%;max-height:70mm">':'<span style="color:#999">foto tidak tersedia</span>')+'</div><div style="font-size:9pt;margin-top:1.5mm"><b>Foto '+(p*per+i+1)+'.</b> '+esc(f.cap||'')+'</div></div>').join('')+'</div>'+
+    (p===pages-1?sig([{pre:'Mengetahui,',...pej.kades()},{pre:'&nbsp;',...pej.bend()}],a.tgl||today()):''))}});
+ showDoc(h,{orient:'p',title:'Album '+a.nama});
 }
 async function alZip(id){
- const a=alOf(id),files=[];let n=0;for(const f of (a.foto||[])){const d=await fotoGet(f.id);if(!d)continue;n++;files.push({name:fpAman(a.nama)+'/'+String(n).padStart(3,'0')+(f.cap?'_'+fpAman(f.cap):'')+'.jpg',data:fpDataBytes(d)})}
+ const a=alOf(id),files=[];let n=0;const kegs=new Set((a.foto||[]).map(f=>alKeg(a,f))).size;for(const f of (a.foto||[])){const d=await fotoGet(f.id);if(!d)continue;n++;files.push({name:fpAman(a.nama)+'/'+(kegs>1?fpAman(alKegLbl(alKeg(a,f)))+'/':'')+String(n).padStart(3,'0')+(f.cap?'_'+fpAman(f.cap):'')+'.jpg',data:fpDataBytes(d)})}
  if(!files.length)return toast('Tidak ada foto yang tersimpan di perangkat ini','err');
  fpSimpanFile(zipBuat(files),'Album-'+fpAman(a.nama).replace(/\s+/g,'-')+'.zip');toast(files.length+' foto diunduh','ok');
 }
