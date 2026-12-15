@@ -3158,6 +3158,75 @@ function btTab(){
   (ls.length?ls.map(b=>{const r=rincOf(b.rincId)||{},k=kegOf(b.kegId)||{},st=btStatus(b),s=btSpp(b);return '<tr><td><b>'+esc(b.no)+'</b></td><td>'+tglID(b.tgl)+'</td><td>'+esc(k.kode||'')+' <span class="muted">'+esc(r.uraian||'')+'</span><div class="muted" style="font-size:12px">'+esc(b.maksud||'')+'</div></td><td class="r">'+b.penerima.length+'</td><td class="r"><b>'+rp(btJml(b))+'</b></td><td>'+bd(st[0],st[1])+(s?'<div class="muted" style="font-size:12px">'+esc(s.no)+'</div>':'')+'</td><td class="r" style="white-space:nowrap">'+(s?btn('Buka SPP','btBukaSpp(\''+b.id+'\')'):btn('Buat SPP','btKeSpp(\''+b.id+'\')','pri'))+' '+btn('Ubah','btForm(\''+b.id+'\')')+' '+btn('🖨','cetakBtr(\''+b.id+'\')')+' '+btn('×','btHapus(\''+b.id+'\')','danger')+'</td></tr>'}).join(''):'<tr><td colspan="7" class="muted">Belum ada daftar. Klik "+ Buat Daftar" pada rincian di atas.</td></tr>')+'</tbody></table></div></div>';
  return h;
 }
+/* ========= PENYIMPANAN FOTO DOKUMENTASI (per tahun anggaran) ========= */
+function fpList(){const L=[];(S.spp||[]).forEach(x=>(x.foto||[]).forEach((f,i)=>L.push({f,i,kind:'SPP',rec:x})));(S.sppd||[]).forEach(x=>(x.foto||[]).forEach((f,i)=>L.push({f,i,kind:'SPPD',rec:x})));return L}
+const fpUkur=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+async function fpHitung(){
+ const L=fpList();let ada=0,bytes=0;const hilang=[];
+ for(const o of L){const d=await fotoGet(o.f.id);if(d){ada++;bytes+=Math.round(String(d).length*0.75)}else hilang.push(o)}
+ let est=null,per=null;try{est=await navigator.storage.estimate()}catch(e){}try{per=await navigator.storage.persisted()}catch(e){}
+ return {n:L.length,ada,hilang,bytes,est,per};
+}
+function fpKet(o){const x=o.rec;return (x.noBayar||x.no||'-')}
+async function fpRefresh(){
+ const e=$('fpbox');if(!e)return;const r=await fpHitung(),bk=S.fotoBackup||'';
+ const lama=bk?Math.floor((Date.parse(today())-Date.parse(bk))/864e5):null;
+ let h='<div class="grid4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">'+
+  stat('Foto tahun '+esc(S.cfg.tahun),r.n,'tercatat di SPP / SPPD')+stat('Tersimpan di perangkat',r.ada,fpUkur(r.bytes),r.hilang.length?'warn':'')+stat('Foto tidak ditemukan',r.hilang.length,r.hilang.length?'perlu dipulihkan':'aman',r.hilang.length?'bad':'')+stat('Penyimpanan permanen',r.per===true?'Aktif':r.per===false?'Belum':'—',r.est&&r.est.quota?'terpakai '+fpUkur(r.est.usage||0)+' dari '+fpUkur(r.est.quota):'')+'</div>';
+ if(r.hilang.length)h+='<div class="note warn" style="margin-bottom:10px"><b>'+r.hilang.length+' foto tidak ada di perangkat ini</b> (bukti: '+esc(r.hilang.slice(0,8).map(fpKet).join(', '))+(r.hilang.length>8?', …':'')+'). Jika sinkron online aktif, klik <b>Segarkan Aplikasi</b> agar foto diunduh dari server. Atau pulihkan dari file cadangan foto di bawah.</div>';
+ if(r.n&&(lama===null||lama>30))h+='<div class="note warn" style="margin-bottom:10px">'+(lama===null?'Foto tahun ini <b>belum pernah dicadangkan</b>.':'Cadangan foto terakhir <b>'+lama+' hari lalu</b> ('+tglID(bk)+').')+' Unduh cadangan foto dan simpan di Google Drive atau flashdisk.</div>';
+ else if(r.n)h+='<div class="note ok" style="margin-bottom:10px">Cadangan foto terakhir: '+tglID(bk)+'.</div>';
+ if(r.per===false)h+='<div class="note" style="margin-bottom:10px">Penyimpanan belum berstatus permanen, jadi browser bisa menghapus foto saat memori HP penuh. '+btn('Aktifkan Penyimpanan Permanen','fpPersist()','pri')+'</div>';
+ h+='<div class="acts" style="flex-wrap:wrap">'+btn('Unduh Foto (ZIP per kegiatan)','fpUnduhZip()','pri')+btn('Unduh Cadangan Foto (JSON)','fpUnduhJson()')+btn('Pulihkan Foto dari File…','$(\'fp_in\').click()')+'<input id="fp_in" type="file" accept=".json,application/json" style="display:none" onchange="fpPulihkan(this)"></div>';
+ e.innerHTML=h;
+}
+function fpCard(){setTimeout(fpRefresh,60);return '<div class="card"><div class="ch">Penyimpanan Foto Dokumentasi Kegiatan · TA '+esc(S.cfg.tahun)+'</div><div class="cb"><p class="muted" style="margin-bottom:10px">Foto disimpan terpisah dari data SPJ di penyimpanan khusus perangkat (IndexedDB), ikut tersinkron ke server bila sinkron online aktif, dan bisa dicadangkan per tahun anggaran.</p><div id="fpbox" class="muted">Memeriksa foto…</div></div></div>'}
+async function fpPersist(){let ok=false;try{ok=await navigator.storage.persist()}catch(e){}toast(ok?'Penyimpanan permanen aktif — foto tidak dihapus otomatis oleh browser':'Browser belum mengizinkan. Pasang aplikasi ke layar utama (PWA) lalu coba lagi.',ok?'ok':'err');fpRefresh()}
+setTimeout(()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}},4000);
+const CRCT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipBuat(files){
+ const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date();
+ const tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+ files.forEach(f=>{
+  const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+  const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,tm,true);lh.setUint16(12,dt,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+  parts.push(new Uint8Array(lh.buffer),nm,f.data);
+  const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,tm,true);ch.setUint16(14,dt,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  cd.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+sz;
+ });
+ const cdl=cd.reduce((a,x)=>a+x.length,0),en=new DataView(new ArrayBuffer(22));en.setUint32(0,0x06054b50,true);en.setUint16(8,files.length,true);en.setUint16(10,files.length,true);en.setUint32(12,cdl,true);en.setUint32(16,off,true);
+ return new Blob([...parts,...cd,new Uint8Array(en.buffer)],{type:'application/zip'});
+}
+const fpAman=s=>String(s||'').replace(/[\\\/:*?"<>|\r\n\t]+/g,'-').replace(/\s+/g,' ').trim().slice(0,50);
+function fpDataBytes(d){const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function fpSimpanFile(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function fpUnduhZip(){
+ const L=fpList();if(!L.length)return toast('Belum ada foto dokumentasi pada tahun '+S.cfg.tahun,'err');
+ toast('Menyusun ZIP…');const files=[],pakai=new Set();let skip=0;
+ for(const o of L){
+  const d=await fotoGet(o.f.id);if(!d){skip++;continue}
+  const k=kegOf(o.rec.kegId)||{},dir=fpAman((k.kode||'tanpa-kegiatan')+' '+(k.nama||''))||'tanpa-kegiatan';
+  let nm=dir+'/'+fpAman(fpKet(o))+'_'+(o.i+1)+(o.f.cap?'_'+fpAman(o.f.cap):''),n=nm,c=1;while(pakai.has(n))n=nm+'_'+(++c);pakai.add(n);
+  files.push({name:n+'.jpg',data:fpDataBytes(d)});
+ }
+ if(!files.length)return toast('Tidak ada foto yang tersimpan di perangkat ini','err');
+ fpSimpanFile(zipBuat(files),'Foto-Dokumentasi-'+fpAman(S.cfg.desa).replace(/\s+/g,'-')+'-'+S.cfg.tahun+'.zip');
+ S.fotoBackup=today();save();fpRefresh();toast(files.length+' foto diunduh'+(skip?' ('+skip+' foto tidak ditemukan)':''),'ok');
+}
+async function fpUnduhJson(){
+ const ids=fotoRefIds(S),o={};for(const id of ids){const d=await fotoGet(id);if(d)o[id]=d}
+ if(!Object.keys(o).length)return toast('Belum ada foto dokumentasi pada tahun '+S.cfg.tahun,'err');
+ const meta=fpList().map(x=>({id:x.f.id,jenis:x.kind,no:fpKet(x),keg:(kegOf(x.rec.kegId)||{}).kode||'',cap:x.f.cap||''}));
+ fpSimpanFile(new Blob([JSON.stringify({jenis:'foto-spj-desa',tahun:S.cfg.tahun,desa:S.cfg.desa,tgl:today(),foto:o,meta})],{type:'application/json'}),'Cadangan-Foto-'+fpAman(S.cfg.desa).replace(/\s+/g,'-')+'-'+S.cfg.tahun+'.json');
+ S.fotoBackup=today();save();fpRefresh();toast(Object.keys(o).length+' foto dicadangkan','ok');
+}
+function fpPulihkan(inp){
+ const f=inp.files[0];if(!f)return;const r=new FileReader();
+ r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o||o.jenis!=='foto-spj-desa'||typeof o.foto!=='object')throw new Error('Bukan file cadangan foto SPJ Desa');
+  const ids=Object.keys(o.foto);await fotoImportAll(o.foto);fpRefresh();toast(ids.length+' foto dipulihkan dari cadangan tahun '+esc(String(o.tahun||'')),'ok')}catch(e){toast('Gagal memulihkan: '+e.message,'err')}inp.value=''};
+ r.readAsText(f);
+}
 /* ========= PENGATURAN ========= */
 const CFG_F=[['desa','Nama Desa','s4'],['kec','Kecamatan','s4'],['jenisKab','Jenis','s2','sel:Kabupaten,Kota'],['kab','Kabupaten / Kota','s4'],['prov','Provinsi','s4'],['kodeDesa','Kode Desa (untuk penomoran)','s4'],['alamat','Alamat Kantor Desa','s8'],['kodePos','Kode Pos','s2'],['telp','Telepon','s2'],
  ['tahun','Tahun Anggaran','s3','number'],['kodeRinc','Kode rincian belanja pada cetakan & AKB','s4','sel:Nomor urut,Kode rekening'],['lokasi','Tempat penandatanganan','s5'],['tglCetak','Tanggal cetak / tanda tangan (kosongkan = tanggal hari ini)','s4','date'],
@@ -3180,7 +3249,7 @@ function logoUp(inp){
  r.onload=()=>{const im=new Image();im.onload=()=>{const m=260,sc=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);S.cfg.logo=cv.toDataURL('image/png');save();R();toast('Logo tersimpan','ok')};im.onerror=()=>toast('File gambar tidak valid','err');im.src=r.result};r.readAsDataURL(f);
 }
 async function exportJSON(){
- const _f=await fotoExportAll(),_d=await dokExportAll();S.lastBackup=today();save();const b=new Blob([JSON.stringify(Object.assign({},S,{_arsip:arsipAll(),_foto:_f,_dok:_d}),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spj-desa-'+S.cfg.desa.replace(/\s+/g,'-')+'-'+S.cfg.tahun+'-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Cadangan diunduh','ok');R();
+ const _f=await fotoExportAll(),_d=await dokExportAll();S.lastBackup=today();S.fotoBackup=today();save();const b=new Blob([JSON.stringify(Object.assign({},S,{_arsip:arsipAll(),_foto:_f,_dok:_d}),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spj-desa-'+S.cfg.desa.replace(/\s+/g,'-')+'-'+S.cfg.tahun+'-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Cadangan diunduh','ok');R();
 }
 function importJSON(inp){
  const f=inp.files[0];if(!f)return;const r=new FileReader();
@@ -3252,7 +3321,7 @@ PAGES.set=function(){
  '<div class="card"><div class="ch">Identitas Desa & Pejabat'+btn('Simpan Pengaturan','cfgSave()','pri')+'</div><div class="cb">'+cfgH()+'<div class="sec">Logo Kop Surat</div><div class="acts">'+(S.cfg.logo?'<img src="'+S.cfg.logo+'" style="height:60px">':'<span class="muted">Belum ada logo</span>')+'<label class="btn">Unggah logo<input type="file" accept="image/*" hidden onchange="logoUp(this)"></label>'+(S.cfg.logo?btn('Hapus logo','S.cfg.logo=\'\';save();R()','danger'):'')+'</div></div></div>'+
  '<div class="grid2"><div class="card"><div class="ch">Pelaksana Kegiatan (Kaur / Kasi)'+btn('+ Tambah','pelForm()','pri')+'</div><div class="tw"><table class="tbl"><tbody>'+(S.pel.length?S.pel.map(p=>'<tr><td><b>'+esc(p.nama)+'</b><div class="muted" style="font-size:12px">'+esc(p.jabatan)+'</div></td><td class="r"><button class="btn sm" onclick="pelForm(\''+p.id+'\')">Ubah</button> <button class="btn sm danger" onclick="pelDel(\''+p.id+'\')">Hapus</button></td></tr>').join(''):'<tr><td>'+emptyH('Belum ada.')+'</td></tr>')+'</tbody></table></div></div>'+
  '<div class="card"><div class="ch">Sumber Dana'+btn('+ Tambah','sumberAdd()','pri')+'</div><div class="tw"><table class="tbl"><tbody>'+S.sumber.map(s=>'<tr><td><b>'+esc(s.k)+'</b> — '+esc(s.n)+'</td><td class="r"><button class="btn sm danger" onclick="sumberDel(\''+esc(s.k)+'\')">Hapus</button></td></tr>').join('')+'</tbody></table></div></div></div>'+
- skCard()+tahunCard()+'<div class="card"><div class="ch">Cadangan & Data</div><div class="cb"><p class="muted" style="margin-bottom:10px">Data tersimpan di browser perangkat ini (localStorage). Unduh cadangan JSON secara berkala dan simpan di tempat lain (flashdisk / Google Drive) — data bisa hilang jika cache browser dibersihkan. '+bk+'.</p><div class="acts">'+btn('⬇ Unduh Cadangan (JSON)','exportJSON()','pri')+'<label class="btn">⬆ Pulihkan dari Cadangan<input type="file" accept=".json,application/json" hidden onchange="importJSON(this)"></label>'+btn('Muat Data Contoh','demoLoad()')+btn('Hapus Semua Data','resetAll()','danger')+'</div></div></div>'+
+ skCard()+fpCard()+tahunCard()+'<div class="card"><div class="ch">Cadangan & Data</div><div class="cb"><p class="muted" style="margin-bottom:10px">Data tersimpan di browser perangkat ini (localStorage). Unduh cadangan JSON secara berkala dan simpan di tempat lain (flashdisk / Google Drive) — data bisa hilang jika cache browser dibersihkan. '+bk+'.</p><div class="acts">'+btn('⬇ Unduh Cadangan (JSON)','exportJSON()','pri')+'<label class="btn">⬆ Pulihkan dari Cadangan<input type="file" accept=".json,application/json" hidden onchange="importJSON(this)"></label>'+btn('Muat Data Contoh','demoLoad()')+btn('Hapus Semua Data','resetAll()','danger')+'</div></div></div>'+
  '<div class="card"><div class="ch">Catatan Penggunaan</div><div class="cb"><ul class="ol"><li>Aplikasi ini alat bantu administrasi bendahara yang mengikuti alur Permendagri 20/2018 (SPP → verifikasi → persetujuan → pembayaran → pajak → BKU → tutup buku → laporan). Ini <b>bukan pengganti Siskeudes</b> bila kabupaten mewajibkannya.</li><li>Tarif pajak bawaan hanya titik awal; periksa ketentuan yang berlaku. Kode rekening dan format laporan sesuaikan dengan Perbup/Perwali setempat.</li><li>Tanpa sinkron online, satu perangkat / satu browser = satu salinan data. Tidak ada login; jangan biarkan orang lain membuka aplikasi tanpa pengawasan.</li></ul></div></div>';
 };
 
