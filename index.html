@@ -1207,7 +1207,7 @@ const dTitle=(t,no)=>'<div class="dtitle">'+t+'</div>'+(no?'<div class="dno">Nom
 const kv=rows=>'<table class="kv">'+rows.filter(r=>r).map(r=>'<tr><td>'+r[0]+'</td><td>:</td><td>'+r[1]+'</td></tr>').join('')+'</table>';
 const pej={kades:()=>({jab:'Kepala Desa '+S.cfg.desa,nama:S.cfg.kades,nip:S.cfg.nipKades}),sekdes:()=>({jab:'Sekretaris Desa',nama:S.cfg.sekdes,nip:S.cfg.nipSekdes}),bend:()=>({jab:'Bendahara Desa',nama:S.cfg.bendahara,nip:S.cfg.nipBend})};
 const pejPel=id=>{const p=byId(S.pel,id);return {jab:p?(p.jabatan||'Pelaksana Kegiatan'):'Pelaksana Kegiatan',nama:p?p.nama:'',nip:p?p.nip:''}};
-function sig(cols,tgl){return (tgl?'<div class="tt">'+esc(S.cfg.lokasi)+', '+tglID(tgl)+'</div>':'')+'<div class="sigrow">'+cols.map(c=>'<div class="sg"><div>'+(c.pre?c.pre+'<br>':'')+esc(c.jab)+'</div><div class="sp"></div><b><u>'+esc(c.nama||'.................................')+'</u></b>'+(c.nip?'<div>NIP. '+esc(c.nip)+'</div>':'')+'</div>').join('')+'</div>'}
+function sig(cols,tgl){if(tgl&&S.cfg.tglCetak&&tgl===today())tgl=S.cfg.tglCetak;return (tgl?'<div class="tt">'+esc(S.cfg.lokasi)+', '+tglID(tgl)+'</div>':'')+'<div class="sigrow">'+cols.map(c=>'<div class="sg"><div>'+(c.pre?c.pre+'<br>':'')+esc(c.jab)+'</div><div class="sp"></div><b><u>'+esc(c.nama||'.................................')+'</u></b>'+(c.nip?'<div>NIP. '+esc(c.nip)+'</div>':'')+'</div>').join('')+'</div>'}
 function sppCtx(s){
  const keg=kegOf(s.kegId)||{},bid=bidOf(keg.bidang)||{};const g={};
  (s.lines||[]).forEach(l=>{const r=rincOf(l.rincId);const k=l.rincId||'-';g[k]=g[k]||{r,jml:0};g[k].jml+=lineJml(l)});
@@ -2561,7 +2561,7 @@ async function dttTglSave(){
 }
 async function dttDel(id){const L=byId(S.dtl,id);if(!await ask('Hapus daftar "'+L.judul+'"? Data realisasi tidak berubah.','Hapus',true))return;S.dtl=S.dtl.filter(x=>x.id!==id);save();R()}
 /* ---- cetak ---- */
-const dttRp=n=>'Rp '+rp(n),dttTgl=()=>today();
+const dttRp=n=>'Rp '+rp(n),dttTgl=()=>S.cfg.tglCetak||today();
 const DTT_MG='10mm 8mm 10mm 10mm';
 const DTT_CSS='<style>.dtx{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8pt}.dtx *{box-sizing:border-box}'+
  '.dtx .kp{position:relative;text-align:center;padding:0 0 2.5mm;border-bottom:.9mm solid #000;min-height:19.3mm}'+
@@ -3074,7 +3074,7 @@ PAGES.sppd=function(){
 };
 /* ========= PENGATURAN ========= */
 const CFG_F=[['desa','Nama Desa','s4'],['kec','Kecamatan','s4'],['jenisKab','Jenis','s2','sel:Kabupaten,Kota'],['kab','Kabupaten / Kota','s4'],['prov','Provinsi','s4'],['kodeDesa','Kode Desa (untuk penomoran)','s4'],['alamat','Alamat Kantor Desa','s8'],['kodePos','Kode Pos','s2'],['telp','Telepon','s2'],
- ['tahun','Tahun Anggaran','s3','number'],['kodeRinc','Kode rincian belanja pada cetakan & AKB','s4','sel:Nomor urut,Kode rekening'],['lokasi','Tempat penandatanganan','s5'],
+ ['tahun','Tahun Anggaran','s3','number'],['kodeRinc','Kode rincian belanja pada cetakan & AKB','s4','sel:Nomor urut,Kode rekening'],['lokasi','Tempat penandatanganan','s5'],['tglCetak','Tanggal cetak / tanda tangan (kosongkan = tanggal hari ini)','s4','date'],
  ['kades','Nama Kepala Desa','s6'],['nipKades','NIP/NIAP Kepala Desa','s6'],['sekdes','Nama Sekretaris Desa','s6'],['nipSekdes','NIP/NIAP Sekretaris Desa','s6'],['bendahara','Nama Bendahara (Kaur Keuangan)','s6'],['nipBend','NIP/NIAP Bendahara','s6'],
  ['bank','Bank Rekening Kas Desa (RKD)','s4'],['norek','No. Rekening','s4'],['atasNama','Atas Nama','s4'],['npwp','NPWP Desa','s4'],['perdes','No. Perdes APBDes','s4'],['tglPerdes','Tanggal Perdes','s4','date'],['batasTunai','Batas peringatan saldo kas tunai (Rp, 0 = tanpa batas)','s12','number']];
 function cfgH(){return '<div class="fg">'+CFG_F.map(f=>{const c=S.cfg,val=c[f[0]];let inp;
