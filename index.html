@@ -318,6 +318,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea{back
    <a data-p="dtt" onclick="go('dtt')"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Daftar Tanda Terima</a>
    <a data-p="cek" onclick="go('cek')"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Cek Tunai / Bank</a>
    <a data-p="album" onclick="navAlbum()"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>Album Foto</a>
+   <a data-p="upah" onclick="go('upah')"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5h5M16 9h5M16 13h5"/></svg>Upah Pekerja</a>
    <a data-p="sppd" onclick="go('sppd')"><svg class="i" viewBox="0 0 24 24"><path d="M2 16l20-8-8 14-2-6z"/><path d="M12 16l10-8"/></svg>Perjalanan Dinas</a>
    <a data-p="pajak" onclick="go('pajak')"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M3 10l9-6 9 6"/></svg>Pajak</a>
    <a data-p="kas" onclick="go('kas')"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Kas, Bank &amp; Tutup Buku</a>
@@ -399,7 +400,7 @@ const DEF=()=>({v:1,cat:{},akbv:{mode:'murni',no:'',tgl:''},
  cfg:{desa:'Tepian Terap',kec:'Sangkulirang',jenisKab:'Kabupaten',kab:'Kutai Timur',prov:'Kalimantan Timur',alamat:'',kodePos:'',telp:'',kodeDesa:'',tahun:new Date().getFullYear(),
   kades:'',nipKades:'',sekdes:'',nipSekdes:'',bendahara:'',nipBend:'',lokasi:'Tepian Terap',logo:'',bank:'',cabang:'',norek:'',atasNama:'',tglRKD:'',noSKRKD:'',npwp:'',perdes:'',tglPerdes:'',kertas:'A4',kodeRinc:'Nomor urut',batasTunai:0},
  sumber:[{k:'DDS',n:'Dana Desa'},{k:'ADD',n:'Alokasi Dana Desa'},{k:'BHPR',n:'Bagi Hasil Pajak dan Retribusi'},{k:'BKP',n:'Bantuan Keuangan Provinsi'},{k:'BKK',n:'Bantuan Keuangan Kabupaten/Kota'},{k:'PAD',n:'Pendapatan Asli Desa'},{k:'LL',n:'Pendapatan Lain-lain'},{k:'SILPA',n:'SiLPA Tahun Sebelumnya'}],
- pel:[],tujuan:[],sppd:[],btr:[],album:[],real:[],dtl:[],dok:[],pend:[],bidang:[],keg:[],rinc:[],biaya:[],klp:defKlp(),ver:{mode:'murni',tglP:'',perdesP:'',maxNo:0},
+ pel:[],tujuan:[],sppd:[],btr:[],upah:[],album:[],real:[],dtl:[],dok:[],pend:[],bidang:[],keg:[],rinc:[],biaya:[],klp:defKlp(),ver:{mode:'murni',tglP:'',perdesP:'',maxNo:0},
  pjk:[{id:'ppn',kode:'PPN',nama:'PPN (Pajak Pertambahan Nilai)',tarif:11},{id:'p21',kode:'PPh 21',nama:'PPh Pasal 21',tarif:5},{id:'p22',kode:'PPh 22',nama:'PPh Pasal 22',tarif:1.5},{id:'p23',kode:'PPh 23',nama:'PPh Pasal 23',tarif:2},{id:'p42',kode:'PPh 4(2)',nama:'PPh Final Pasal 4 ayat (2)',tarif:1.75},{id:'pr',kode:'Pajak Restoran',nama:'Pajak Restoran / Pajak Daerah',tarif:10}],
  terima:[],klr:[],spp:[],setor:[],mut:[],panjar:[],tutup:[],lastBackup:''});
 let S=DEF();
@@ -416,7 +417,7 @@ function migrateReal(){
  S.real=[];
 }
 function migrate(){
- if(!S.sppd)S.sppd=[];if(!S.btr)S.btr=[];if(!S.album)S.album=[];if(!S.tujuan)S.tujuan=[];if(!S.real)S.real=[];if(!S.dtl)S.dtl=[];if(!S.dok)S.dok=[];
+ if(!S.sppd)S.sppd=[];if(!S.btr)S.btr=[];if(!S.album)S.album=[];if(!S.upah)S.upah=[];if(!S.tujuan)S.tujuan=[];if(!S.real)S.real=[];if(!S.dtl)S.dtl=[];if(!S.dok)S.dok=[];
  (S.spp||[]).forEach(s=>{if(s.status&&s.status!=='dibayar')s.status='draft'});
  if(!S.akbv)S.akbv={mode:'murni',no:'',tgl:''};
  [].concat(S.pend||[],S.rinc||[],S.biaya||[]).forEach(x=>{if(Array.isArray(x.akb)&&x.akb.length===12)x.akb=[0,1,2,3].map(q=>x.akb[q*3]+x.akb[q*3+1]+x.akb[q*3+2])});
@@ -3324,6 +3325,94 @@ async function alZip(id){
  if(!files.length)return toast('Tidak ada foto yang tersimpan di perangkat ini','err');
  fpSimpanFile(zipBuat(files),'Album-'+fpAman(a.nama).replace(/\s+/g,'-')+'.zip');toast(files.length+' foto diunduh','ok');
 }
+/* ========= UPAH PEKERJA: DAFTAR HADIR & TANDA TERIMA UPAH ========= */
+const upIsRinc=r=>/upah|tukang|ongkos|pekerja|hok/i.test(r.uraian||'');
+const upSpp=u=>u&&u.sppId?byId(S.spp,u.sppId):null;
+const upHari=(w,tg)=>tg.filter(d=>!(w.absen||[]).includes(d)).length;
+const upJml=(u,w)=>rd(upHari(w,upTgl(u))*num(w.upah));
+const upTotal=u=>rd((u.pekerja||[]).reduce((a,w)=>a+upJml(u,w),0));
+function upTgl(u){const r=[];if(!u.mulai||!u.selesai||u.selesai<u.mulai)return r;const d=new Date(u.mulai+'T00:00:00Z'),e=new Date(u.selesai+'T00:00:00Z');for(let n=0;d<=e&&n<62;n++,d.setUTCDate(d.getUTCDate()+1)){if(u.skipMinggu&&d.getUTCDay()===0)continue;r.push(d.toISOString().slice(0,10))}return r}
+function upNo(){let n=0;(S.upah||[]).forEach(b=>{const m=/(\d+)$/.exec(b.no||'');if(m)n=Math.max(n,+m[1])});return 'UP-'+String(n+1).padStart(3,'0')}
+let UW=null;
+function upForm(id,rincId){
+ if(!S.keg.length||!S.rinc.length){toast('Isi APBDes (kegiatan dan rincian belanja) terlebih dahulu','err');go('apbdes');return}
+ const b0=id?byId(S.upah,id):null;
+ if(b0&&upSpp(b0)&&upSpp(b0).status==='dibayar')return toast('SPP sudah dibayar ('+upSpp(b0).no+'). Batalkan pembayarannya dulu bila ingin mengubah.','err');
+ if(b0)UW=JSON.parse(JSON.stringify(b0));
+ else{const r=rincId?rincOf(rincId):(S.rinc.find(upIsRinc)||S.rinc[0]);const t=today();UW={id:null,no:upNo(),kegId:r.kegId,rincId:r.id,pekerjaan:'',lokasi:'',mulai:t,selesai:t,skipMinggu:true,tgl:t,pekerja:[{id:uid(),nama:'',jabatan:'Tukang',upah:0,absen:[]}],sppId:''}}
+ upRender();
+}
+function upRincOpts(){return S.rinc.filter(r=>r.kegId===UW.kegId).map(r=>[r.id,r.kode+' · '+r.uraian+' (sisa Rp '+rp(sisaRinc(r.id,UW.sppId))+')'])}
+function upRender(){
+ const tg=upTgl(UW),kg=S.keg.map(k=>[k.id,k.kode+' · '+k.nama]);
+ const rows=UW.pekerja.map((w,i)=>'<tr><td>'+(i+1)+'</td><td>'+I('upn'+i,w.nama,'text','onchange="upP('+i+',\'nama\',this.value)" placeholder="Nama pekerja"')+'</td><td>'+SEL('upj'+i,['Kepala Tukang','Tukang','Pekerja','Tenaga Ahli'],w.jabatan,'onchange="upP('+i+',\'jabatan\',this.value)"')+'</td><td>'+I('upu'+i,w.upah||'','number','oninput="upP('+i+',\'upah\',this.value,1)" placeholder="Upah / hari"')+'</td><td class="r" id="uph'+i+'">'+upHari(w,tg)+'</td><td class="r" id="upt'+i+'">'+rp(upJml(UW,w))+'</td><td><button class="btn sm danger" onclick="upDel('+i+')">×</button></td></tr>').join('');
+ const grid=tg.length?'<div class="tw" style="max-height:340px;overflow:auto"><table class="tbl" style="font-size:12px"><thead><tr><th style="position:sticky;left:0;background:#fff">Nama</th>'+tg.map(d=>'<th class="c" style="padding:4px 3px">'+(+d.slice(8))+'<div class="muted" style="font-size:10px">'+HARI[new Date(d+'T00:00:00Z').getUTCDay()].slice(0,3)+'</div></th>').join('')+'</tr></thead><tbody>'+UW.pekerja.map((w,i)=>'<tr><td style="position:sticky;left:0;background:#fff;white-space:nowrap">'+esc(w.nama||'Pekerja '+(i+1))+'</td>'+tg.map(d=>'<td class="c" style="padding:2px"><input type="checkbox" '+((w.absen||[]).includes(d)?'':'checked ')+'onchange="upHadir('+i+',\''+d+'\',this.checked)"></td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="muted">Isi tanggal mulai dan selesai pekerjaan.</p>';
+ const b='<div class="fg">'+F('No. Daftar',I('up_no',UW.no,'text','onchange="UW.no=this.value"'),'s3')+F('Tanggal pembayaran',I('up_tgl',UW.tgl,'date','onchange="UW.tgl=this.value"'),'s3')+F('Kegiatan *',SEL('up_keg',kg,UW.kegId,'onchange="upKeg(this.value)"'),'s6')+F('Rincian belanja (sumber anggaran) *',SEL('up_rinc',upRincOpts(),UW.rincId,'onchange="UW.rincId=this.value;upInfo()"'),'s12')+F('Pekerjaan',I('up_pk',UW.pekerjaan,'text','onchange="UW.pekerjaan=this.value" placeholder="mis. Pembangunan Rabat Beton Jalan RT 02"'),'s8')+F('Lokasi',I('up_lk',UW.lokasi,'text','onchange="UW.lokasi=this.value"'),'s4')+F('Mulai bekerja',I('up_m',UW.mulai,'date','onchange="UW.mulai=this.value;upRender()"'),'s4')+F('Selesai',I('up_s',UW.selesai,'date','onchange="UW.selesai=this.value;upRender()"'),'s4')+F('Hari Minggu',SEL('up_sk',[['1','Libur (tidak dihitung)'],['0','Ikut bekerja']],UW.skipMinggu?'1':'0','onchange="UW.skipMinggu=this.value===\'1\';upRender()"'),'s4')+'</div>'+
+  '<div style="font-weight:700;margin:14px 0 6px">Pekerja & upah</div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Jabatan</th><th>Upah / hari (Rp)</th><th class="r">Hari hadir</th><th class="r">Jumlah (Rp)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="acts" style="margin-top:8px"><button class="btn sm" onclick="upAdd()">+ Tambah Pekerja</button></div>'+
+  '<div style="font-weight:700;margin:14px 0 6px">Kehadiran <span class="muted" style="font-weight:400;font-size:12px">· hilangkan centang pada hari tidak hadir ('+tg.length+' hari kerja)</span></div>'+grid+'<div id="up_info" class="note" style="margin-top:12px"></div>';
+ openM((UW.id?'Ubah':'Tambah')+' Daftar Hadir & Upah Pekerja',b,btn('Batal','closeM()')+btn('Simpan','upSimpan()','pri'),true);upInfo();
+}
+function upInfo(){const e=$('up_info');if(!e)return;const tot=upTotal(UW),sisa=UW.rincId?sisaRinc(UW.rincId,UW.sppId):0;e.className='note'+(tot>sisa?' warn':'');e.innerHTML='Total upah <b>Rp '+rp(tot)+'</b> · '+(UW.rincId?'sisa anggaran rincian <b>Rp '+rp(sisa)+'</b>'+(tot>sisa?' — <b>melebihi sisa anggaran</b>, SPP belum bisa dibuat':''):'pilih rincian')}
+function upP(i,k,val,live){UW.pekerja[i][k]=k==='upah'?num(val):val;if(live){const tg=upTgl(UW),w=UW.pekerja[i];const e=$('upt'+i);if(e)e.textContent=rp(upJml(UW,w));upInfo()}}
+function upHadir(i,d,on){const w=UW.pekerja[i];w.absen=(w.absen||[]).filter(x=>x!==d);if(!on)w.absen.push(d);const tg=upTgl(UW);$('uph'+i).textContent=upHari(w,tg);$('upt'+i).textContent=rp(upJml(UW,w));upInfo()}
+function upAdd(){UW.pekerja.push({id:uid(),nama:'',jabatan:'Pekerja',upah:(UW.pekerja[UW.pekerja.length-1]||{}).upah||0,absen:[]});upRender()}
+function upDel(i){if(UW.pekerja.length<=1)return;UW.pekerja.splice(i,1);upRender()}
+function upKeg(kid){UW.kegId=kid;const rs=S.rinc.filter(r=>r.kegId===kid);UW.rincId=(rs.find(upIsRinc)||rs[0]||{}).id||'';upRender()}
+function upSimpan(){
+ const o=JSON.parse(JSON.stringify(UW));o.pekerja=o.pekerja.filter(w=>w.nama.trim()||num(w.upah)>0);
+ if(!o.kegId||!o.rincId)return toast('Pilih kegiatan dan rincian belanja','err');
+ if(!o.mulai||!o.selesai||o.selesai<o.mulai)return toast('Periksa tanggal mulai dan selesai','err');
+ if(upTgl(o).length>=62&&o.selesai>upTgl(o)[61])return toast('Periode maksimal 62 hari. Pisahkan menjadi dua daftar.','err');
+ if(!o.pekerja.length||o.pekerja.some(w=>!w.nama.trim()||num(w.upah)<=0))return toast('Setiap pekerja harus punya nama dan upah per hari','err');
+ if(o.pekerja.some(w=>upHari(w,upTgl(o))<=0))return toast('Ada pekerja yang tidak hadir satu hari pun — hapus dari daftar','err');
+ if(!o.no)return toast('Isi nomor daftar','err');
+ if((S.upah||[]).some(b=>b.id!==o.id&&b.no===o.no))return toast('Nomor daftar sudah dipakai','err');
+ if(!S.upah)S.upah=[];
+ if(o.id)Object.assign(byId(S.upah,o.id),o);else{o.id=uid();S.upah.push(o)}
+ const s=upSpp(o);if(s&&s.status==='draft'){const x=upBuildSpp(o);s.kegId=x.kegId;s.uraian=x.uraian;s.penerima=x.penerima;s.lines=x.lines}
+ save();closeM();R();toast('Daftar upah tersimpan — total Rp '+rp(upTotal(o)),'ok');
+}
+async function upHapus(id){const b=byId(S.upah,id),s=upSpp(b);if(s&&s.status==='dibayar')return toast('SPP sudah dibayar ('+s.no+') — batalkan pembayarannya dulu','err');if(!await ask('Hapus daftar '+b.no+(s?' beserta SPP draf '+s.no:'')+'?','Hapus',true))return;if(s)S.spp=S.spp.filter(x=>x.id!==s.id);S.upah=S.upah.filter(x=>x.id!==id);save();R()}
+function upBuildSpp(u){
+ const tg=upTgl(u),r=rincOf(u.rincId)||{};
+ return {kegId:u.kegId,uraian:'Upah pekerja'+(u.pekerjaan?' — '+u.pekerjaan:(r.uraian?' — '+r.uraian:''))+' ('+tglID(u.mulai)+(u.selesai!==u.mulai?' s.d. '+tglID(u.selesai):'')+')',
+  penerima:{nama:u.pekerja.map(w=>w.nama).join(', ').slice(0,200),alamat:'',npwp:'',bank:'',rek:''},
+  lines:u.pekerja.map(w=>({id:uid(),rincId:u.rincId,uraian:'Upah '+w.nama+' ('+w.jabatan+')',vol:upHari(w,tg),sat:'HOK',harga:rd(num(w.upah))}))};
+}
+function upChk(jenis){const k=klpOf(jenis),c={};if(!k)return c;k.items.forEach((it,i)=>{if(/daftar penerimaan upah|daftar hadir/i.test(it))c[klpKey(k,i)]=true});return c}
+function upKeSpp(id){
+ const u=byId(S.upah,id);if(upSpp(u))return toast('SPP sudah dibuat: '+upSpp(u).no,'err');
+ const x=upBuildSpp(u),jenis=S.klp.some(k=>k.id==='tukang')?'tukang':(S.klp[0]||{}).id;
+ const s={id:uid(),no:nextNo('spp'),tgl:today(),kegId:x.kegId,uraian:x.uraian,pelId:'',jenis,via:'tunai',penerima:x.penerima,lines:x.lines,pajak:[],status:'draft',chk:upChk(jenis),ket:'Dari Daftar Hadir & Upah '+u.no,tglBayar:u.tgl||today(),noBayar:'',noCek:'',sppdId:'',upahId:u.id};
+ const err=sppValid(s);if(err)return toast(err,'err');
+ const kk=kegOf(x.kegId);if(kk&&kk.pelId)s.pelId=kk.pelId;
+ S.spp.push(s);u.sppId=s.id;save();R();toast('SPP '+s.no+' dibuat dari daftar upah (Belum dibayar)','ok');sppForm(s.id);
+}
+function navUpahSpp(id){const s=upSpp(byId(S.upah,id));if(s)sppForm(s.id)}
+function upHead(u){const k=kegOf(u.kegId)||{},r=rincOf(u.rincId)||{};return '<table class="dt" style="margin-bottom:3mm"><tr><td style="width:34mm;font-weight:700">Pekerjaan</td><td>'+esc(u.pekerjaan||r.uraian||'-')+'</td><td style="width:26mm;font-weight:700">No. Daftar</td><td style="width:34mm">'+esc(u.no)+'</td></tr><tr><td style="font-weight:700">Kegiatan</td><td>'+esc(k.kode||'')+' '+esc(k.nama||'')+'</td><td style="font-weight:700">Lokasi</td><td>'+esc(u.lokasi||'-')+'</td></tr><tr><td style="font-weight:700">Periode</td><td colspan="3">'+tglID(u.mulai)+(u.selesai!==u.mulai?' s.d. '+tglID(u.selesai):'')+' · Tahun Anggaran '+esc(S.cfg.tahun)+'</td></tr></table>'}
+function cetakHadirUpah(id,mode){
+ const u=byId(S.upah,id),tg=upTgl(u),per=16,n=Math.ceil(tg.length/per)||1;let h='';
+ for(let p=0;p<n;p++){const cols=tg.slice(p*per,p*per+per),last=p===n-1;
+  const rows=u.pekerja.map((w,i)=>'<tr style="height:9mm"><td class="c">'+(i+1)+'</td><td>'+esc(w.nama)+'</td><td>'+esc(w.jabatan)+'</td>'+cols.map(d=>'<td class="c">'+(mode==='kosong'?'':((w.absen||[]).includes(d)?'–':'✓'))+'</td>').join('')+(last?'<td class="c"><b>'+(mode==='kosong'?'':upHari(w,tg))+'</b></td>':'')+'</tr>').join('');
+  h+=sh(kop()+dTitle('DAFTAR HADIR PEKERJA')+upHead(u)+'<table class="dt"><thead><tr><th style="width:8mm" rowspan="2">No</th><th rowspan="2">Nama</th><th style="width:24mm" rowspan="2">Jabatan</th><th colspan="'+cols.length+'">Tanggal'+(n>1?' (halaman '+(p+1)+'/'+n+')':'')+'</th>'+(last?'<th style="width:16mm" rowspan="2">Jumlah Hari</th>':'')+'</tr><tr>'+cols.map(d=>'<th style="width:9mm;padding:1mm 0">'+(+d.slice(8))+'<div style="font-size:6.5pt;font-weight:400">'+HARI[new Date(d+'T00:00:00Z').getUTCDay()].slice(0,3)+'</div></th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+   (last?sig([{pre:'Mengetahui,',...pej.kades()},{pre:'Pelaksana Kegiatan,',jab:'',nama:''}],u.tgl||today()):''));}
+ showDoc(h,{orient:'l',title:'Daftar Hadir Pekerja'});
+}
+function cetakUpah(id){
+ const u=byId(S.upah,id),tg=upTgl(u),tot=upTotal(u);
+ const rows=u.pekerja.map((w,i)=>'<tr style="height:11mm"><td class="c">'+(i+1)+'</td><td>'+esc(w.nama)+'</td><td>'+esc(w.jabatan)+'</td><td class="c">'+upHari(w,tg)+' HOK</td><td class="r">'+rp(num(w.upah))+'</td><td class="r"><b>'+rp(upJml(u,w))+'</b></td><td style="vertical-align:top;color:#555;font-size:8pt">'+(i+1)+'. ........................</td></tr>').join('');
+ showDoc(sh(kop()+dTitle('DAFTAR TANDA TERIMA UPAH PEKERJA')+upHead(u)+'<table class="dt"><thead><tr><th style="width:9mm">No</th><th>Nama</th><th style="width:26mm">Jabatan</th><th style="width:20mm">Jumlah Hari</th><th style="width:27mm">Upah / Hari (Rp)</th><th style="width:30mm">Jumlah Diterima (Rp)</th><th style="width:44mm">Tanda Tangan</th></tr></thead><tbody>'+rows+'<tr><td colspan="5" class="c"><b>JUMLAH</b></td><td class="r"><b>'+rp(tot)+'</b></td><td></td></tr></tbody></table><div style="margin:2mm 0 4mm;font-style:italic">Terbilang: <b>'+tb(tot)+'</b></div>'+
+  sig([{pre:'Mengetahui,',...pej.kades()},{pre:'&nbsp;',...pej.bend()}],u.tgl||today())),{orient:'l',title:'Daftar Tanda Terima Upah'});
+}
+PAGES.upah=function(){
+ const ca=S.rinc.filter(upIsRinc),ls=(S.upah||[]).slice().sort((a,b)=>a.no<b.no?1:-1);
+ let h=head('Daftar Hadir & Upah Pekerja','Buat daftar hadir pekerja dan daftar tanda terima upah (HOK) untuk kegiatan fisik. Total upah otomatis menjadi belanja di Realisasi Kegiatan.',btn('+ Daftar Upah Baru','upForm()','pri'));
+ h+='<div class="card"><div class="ch"><span>Rincian anggaran upah / ongkos tukang (otomatis dari APBDes)</span></div><div class="tw"><table class="tbl"><thead><tr><th>Kegiatan</th><th>Rincian</th><th class="r">Pagu</th><th class="r">Sisa</th><th></th></tr></thead><tbody>'+
+  (ca.length?ca.map(r=>{const k=kegOf(r.kegId)||{};return '<tr><td>'+esc(k.kode||'')+' <span class="muted">'+esc(k.nama||'')+'</span></td><td><b>'+esc(r.kode)+'</b> '+esc(r.uraian)+'</td><td class="r">'+rp(r.jumlah)+'</td><td class="r">'+rp(sisaRinc(r.id))+'</td><td class="r">'+btn('+ Buat Daftar','upForm(null,\''+r.id+'\')','pri')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="muted">Belum ada rincian APBDes yang uraiannya memuat kata upah, tukang, atau ongkos. Klik "+ Daftar Upah Baru" lalu pilih rincian secara manual.</td></tr>')+'</tbody></table></div></div>';
+ h+='<div class="card" style="margin-top:14px"><div class="ch"><span>Daftar Upah Pekerja</span></div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Pekerjaan / Periode</th><th class="r">Pekerja</th><th class="r">Total (Rp)</th><th>Status</th><th></th></tr></thead><tbody>'+
+  (ls.length?ls.map(u=>{const s=upSpp(u);const st=!s?['Belum dibuat SPP','mut']:s.status==='dibayar'?['Sudah dibayar','ok']:['SPP belum dibayar','warn'];return '<tr><td><b>'+esc(u.no)+'</b></td><td>'+esc(u.pekerjaan||(rincOf(u.rincId)||{}).uraian||'-')+'<div class="muted" style="font-size:12px">'+tglID(u.mulai)+(u.selesai!==u.mulai?' s.d. '+tglID(u.selesai):'')+' · '+upTgl(u).length+' hari kerja</div></td><td class="r">'+u.pekerja.length+'</td><td class="r"><b>'+rp(upTotal(u))+'</b></td><td>'+bd(st[0],st[1])+(s?'<div class="muted" style="font-size:12px">'+esc(s.no)+'</div>':'')+'</td><td class="r" style="white-space:nowrap">'+(s?btn('Buka SPP','navUpahSpp(\''+u.id+'\')'):btn('Buat SPP','upKeSpp(\''+u.id+'\')','pri'))+' '+btn('Ubah','upForm(\''+u.id+'\')')+' '+btn('Cetak Daftar Hadir','cetakHadirUpah(\''+u.id+'\',\'isi\')')+' '+btn('Cetak Hadir Kosong','cetakHadirUpah(\''+u.id+'\',\'kosong\')')+' '+btn('Cetak Tanda Terima Upah','cetakUpah(\''+u.id+'\')')+' '+btn('×','upHapus(\''+u.id+'\')','danger')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Belum ada daftar. Klik "+ Buat Daftar" pada rincian di atas.</td></tr>')+'</tbody></table></div></div>';
+ return h;
+};
 /* ========= PENGATURAN ========= */
 const CFG_F=[['desa','Nama Desa','s4'],['kec','Kecamatan','s4'],['jenisKab','Jenis','s2','sel:Kabupaten,Kota'],['kab','Kabupaten / Kota','s4'],['prov','Provinsi','s4'],['kodeDesa','Kode Desa (untuk penomoran)','s4'],['alamat','Alamat Kantor Desa','s8'],['kodePos','Kode Pos','s2'],['telp','Telepon','s2'],
  ['tahun','Tahun Anggaran','s3','number'],['kodeRinc','Kode rincian belanja pada cetakan & AKB','s4','sel:Nomor urut,Kode rekening'],['lokasi','Tempat penandatanganan','s5'],['tglCetak','Tanggal cetak / tanda tangan (kosongkan = tanggal hari ini)','s4','date'],
