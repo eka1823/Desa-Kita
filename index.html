@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b3d2e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>DESAku</title>
+<title>SPJ Desa — Permendagri 20/2018</title>
 <style>
 :root{--bg:#f5f2ea;--card:#ffffff;--soft:#faf8f2;--soft2:#f1ede1;--ink:#16241d;--mut:#6b766f;--line:#e8e3d4;--line2:#d9d3bf;
 --pri:#0d5a42;--pri2:#08402f;--priL:#e1f0e8;--gold:#b8913a;--gold2:#dcb862;--goldL:#fbf4df;
@@ -2618,13 +2618,13 @@ function dttSheet(L,h,tw){
 }
 function dttSheetBlt(L,h,tw,r,k,sd,rh){
  const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td>'+esc(x.p.nama)+'</td><td class="c">'+esc(x.p.kk||'')+'</td><td class="c">'+esc(x.p.nik||'')+'</td><td>'+esc(x.p.jabatan)+'</td><td class="c">'+dttVol(h.vol)+' bln</td><td class="r">'+dttRp(x.p.harga)+'</td><td class="r b">'+dttRp(x.net)+'</td><td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
- const thd='<thead><tr><th style="width:11mm">No</th><th>Nama Penerima (KPM)</th><th style="width:38mm">No. KK</th><th style="width:38mm">NIK</th><th style="width:34mm">Alamat / RT</th><th style="width:20mm">Jumlah Bulan</th><th style="width:30mm">BLT per Bulan (Rp)</th><th style="width:32mm">Jumlah Diterima (Rp)</th><th style="width:56mm">Tanda Tangan / Cap Jempol</th></tr></thead>';
+ const thd='<thead><tr><th style="width:4%">No</th><th style="width:17%">Nama Penerima (KPM)</th><th style="width:12.5%">No. KK</th><th style="width:12.5%">NIK</th><th style="width:14%">Alamat / RT</th><th style="width:6.5%">Jumlah Bulan</th><th style="width:9%">BLT per Bulan (Rp)</th><th style="width:9.5%">Jumlah Diterima (Rp)</th><th style="width:15%">Tanda Tangan / Cap Jempol</th></tr></thead>';
  const tot='<tr class="st lj"><td colspan="7" class="c" style="background:#eaeaea">JUMLAH</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.net)+'</td><td style="background:#eaeaea"></td></tr>';
  const foot='<div class="ter">Terbilang: <b>'+tb(h.net)+'</b></div>'+dttSign(true);
  const pages=dttPaginate(rows,137,148,41);
  return pages.map((pr,pi)=>{const first=pi===0,last=pi===pages.length-1;
   return sh('<div class="dtx">'+dttKop()+(first?dttHead('Daftar Tanda Penerimaan Bantuan Langsung Tunai (BLT) Dana Desa',esc(L.judul).toUpperCase(),false,'')+'<div class="t2 n">'+dttTw3(tw)+'</div><div class="t3">Kegiatan: '+esc(k.kode||'')+' — '+esc(k.nama||'')+' › '+esc(r.uraian)+' · Sumber Dana: '+esc(sd)+'</div>':'<div class="t3" style="margin-top:2mm">'+esc(L.judul)+' (lanjutan)</div>')+
-   (pr.length?'<table>'+thd+'<tbody>'+pr.map(x=>x.html).join('')+(last?tot:'')+'</tbody></table>':'')+(last?foot:'')+'</div>')}).join('');
+   (pr.length?'<table style="table-layout:fixed;width:100%">'+thd+'<tbody>'+pr.map(x=>x.html).join('')+(last?tot:'')+'</tbody></table>':'')+(last?foot:'')+'</div>')}).join('');
 }
 function dttCover(j,ls,tw){
  const org=ls.reduce((a,x)=>a+x.h.orang,0),net=ls.reduce((a,x)=>a+x.h.net,0);
