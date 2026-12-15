@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b3d2e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>DESA-ku</title>
+<title>SPJ Desa — Permendagri 20/2018</title>
 <style>
 :root{--bg:#f5f2ea;--card:#ffffff;--soft:#faf8f2;--soft2:#f1ede1;--ink:#16241d;--mut:#6b766f;--line:#e8e3d4;--line2:#d9d3bf;
 --pri:#0d5a42;--pri2:#08402f;--priL:#e1f0e8;--gold:#b8913a;--gold2:#dcb862;--goldL:#fbf4df;
@@ -2562,7 +2562,7 @@ async function dttTglSave(){
 async function dttDel(id){const L=byId(S.dtl,id);if(!await ask('Hapus daftar "'+L.judul+'"? Data realisasi tidak berubah.','Hapus',true))return;S.dtl=S.dtl.filter(x=>x.id!==id);save();R()}
 /* ---- cetak ---- */
 const dttRp=n=>'Rp '+rp(n),dttTgl=()=>S.cfg.tglCetak||today();
-const DTT_MG='10mm 8mm 10mm 10mm';
+const DTT_MG='10mm 8mm 10mm 10mm';let DTT_ORI='l';
 const DTT_CSS='<style>.dtx{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8pt}.dtx *{box-sizing:border-box}'+
  '.dtx .kp{position:relative;text-align:center;padding:0 0 2.5mm;border-bottom:.9mm solid #000;min-height:19.3mm}'+
  '.dtx .kp img{position:absolute;left:7mm;top:.2mm;width:12.6mm;height:16.7mm;object-fit:contain}'+
@@ -2618,11 +2618,11 @@ function dttSheet(L,h,tw){
 }
 function dttSheetBlt(L,h,tw,r,k,sd,rh){
  rh=Math.max(rh,10.6);
- const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td style="line-height:1.15">'+esc(x.p.nama)+'</td><td class="c" style="white-space:nowrap;font-size:8pt;padding-left:0;padding-right:0">'+esc(x.p.kk||'')+'</td><td class="c" style="white-space:nowrap;font-size:8pt;padding-left:0;padding-right:0">'+esc(x.p.nik||'')+'</td><td style="font-size:8pt;line-height:1.15">'+esc(x.p.jabatan)+'</td><td class="c">'+dttVol(h.vol)+' bln</td><td class="r">'+dttRp(x.p.harga)+'</td><td class="r b">'+dttRp(x.net)+'</td><td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
- const thd='<thead><tr><th style="width:3.5%">No</th><th style="width:14%">Nama Penerima (KPM)</th><th style="width:14.5%">No. KK</th><th style="width:14.5%">NIK</th><th style="width:12%">Alamat / RT</th><th style="width:5.5%">Jumlah Bulan</th><th style="width:8%">BLT per Bulan (Rp)</th><th style="width:9%">Jumlah Diterima (Rp)</th><th style="width:19%">Tanda Tangan / Cap Jempol</th></tr></thead>';
+ const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td style="line-height:1.15">'+esc(x.p.nama)+'</td><td class="c" style="white-space:nowrap;font-size:8pt;padding-left:0;padding-right:0">'+esc(x.p.kk||'')+'</td><td class="c" style="white-space:nowrap;font-size:8pt;padding-left:0;padding-right:0">'+esc(x.p.nik||'')+'</td><td style="font-size:8pt;line-height:1.15">'+esc(x.p.jabatan)+'</td><td class="c" style="padding-left:.5mm;padding-right:.5mm">'+dttVol(h.vol)+' bln</td><td class="r" style="font-size:8pt;padding-left:.5mm;padding-right:1mm">'+dttRp(x.p.harga)+'</td><td class="r b" style="font-size:8pt;padding-left:.5mm;padding-right:1mm">'+dttRp(x.net)+'</td><td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
+ const thd='<thead style="font-size:7.5pt"><tr><th style="width:3.5%">No</th><th style="width:12.5%">Nama Penerima (KPM)</th><th style="width:14%">No. KK</th><th style="width:14%">NIK</th><th style="width:12%">Alamat / RT</th><th style="width:6.5%;padding-left:.4mm;padding-right:.4mm">Jumlah Bulan</th><th style="width:10%;padding-left:.4mm;padding-right:.4mm">BLT per Bulan (Rp)</th><th style="width:11%;padding-left:.4mm;padding-right:.4mm">Jumlah Diterima (Rp)</th><th style="width:16.5%">Tanda Tangan / Cap Jempol</th></tr></thead>';
  const tot='<tr class="st lj"><td colspan="7" class="c" style="background:#eaeaea">JUMLAH</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.net)+'</td><td style="background:#eaeaea"></td></tr>';
  const foot='<div class="ter">Terbilang: <b>'+tb(h.net)+'</b></div>'+dttSign(true);
- const pages=dttPaginate(rows,137,148,41);
+ const pages=dttPaginate(rows,DTT_ORI==='p'?218:137,DTT_ORI==='p'?221:148,41);
  return pages.map((pr,pi)=>{const first=pi===0,last=pi===pages.length-1;
   return sh('<div class="dtx">'+dttKop()+(first?dttHead('Daftar Tanda Penerimaan Bantuan Langsung Tunai (BLT) Dana Desa',esc(L.judul).toUpperCase(),false,'')+'<div class="t2 n">'+dttTw3(tw)+'</div><div class="t3">Kegiatan: '+esc(k.kode||'')+' — '+esc(k.nama||'')+' › '+esc(r.uraian)+' · Sumber Dana: '+esc(sd)+'</div>':'<div class="t3" style="margin-top:2mm">'+esc(L.judul)+' (lanjutan)</div>')+
    (pr.length?'<table style="table-layout:fixed;width:100%">'+thd+'<tbody>'+pr.map(x=>x.html).join('')+(last?tot:'')+'</tbody></table>':'')+(last?foot:'')+'</div>')}).join('');
@@ -2652,7 +2652,7 @@ function dttCetakOne(id){
  const L=byId(S.dtl,id),tw=dttTw(),h=dttHit(L,tw);
  if(h.real<=0)return toast('Belum ada realisasi pada '+dttNm(tw)+' untuk rincian ini','err');
  if(h.sumH<=0)return toast('Isi harga satuan penerima terlebih dahulu','err');
- showDoc(DTT_CSS+dttSheet(L,h,tw),{title:'Daftar Tanda Penerimaan',orient:'l',mg:DTT_MG});
+ DTT_ORI='l';showDoc(DTT_CSS+dttSheet(L,h,tw),{title:'Daftar Tanda Penerimaan',orient:'l',mg:DTT_MG});
 }
 function dttCetakModal(){
  const tw=dttTw(),th=S.cfg.tahun;
@@ -2663,7 +2663,7 @@ function dttCetakModal(){
  openM('Cetak Daftar Tanda Terima',b,btn('Batal','closeM()')+btn('🖨 Pratinjau & Cetak','dttCetakGo()','pri'));
 }
 function dttCetakGo(){
- const tw=+v('dc_tw')||dttTw(),jn=[...document.querySelectorAll('.dc-j:checked')].map(e=>e.value),orient=v('dc_o')||'l';
+ const tw=+v('dc_tw')||dttTw(),jn=[...document.querySelectorAll('.dc-j:checked')].map(e=>e.value),orient=v('dc_o')||'l';DTT_ORI=orient;
  const rk=!!($('dc_rekap')||{}).checked,cv=!!($('dc_cover')||{}).checked,lb=!!($('dc_lembar')||{}).checked;
  if(!jn.length)return toast('Pilih minimal satu jenis','err');
  if(!rk&&!cv&&!lb)return toast('Pilih isi cetakan','err');
