@@ -317,6 +317,7 @@ fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea{back
    <a data-p="real" onclick="go('real')"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg>Realisasi Kegiatan</a>
    <a data-p="dtt" onclick="go('dtt')"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Daftar Tanda Terima</a>
    <a data-p="cek" onclick="go('cek')"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Cek Tunai / Bank</a>
+   <a data-p="album" onclick="navAlbum()"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>Album Foto</a>
    <a data-p="sppd" onclick="go('sppd')"><svg class="i" viewBox="0 0 24 24"><path d="M2 16l20-8-8 14-2-6z"/><path d="M12 16l10-8"/></svg>Perjalanan Dinas</a>
    <a data-p="pajak" onclick="go('pajak')"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M3 10l9-6 9 6"/></svg>Pajak</a>
    <a data-p="kas" onclick="go('kas')"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Kas, Bank &amp; Tutup Buku</a>
@@ -398,7 +399,7 @@ const DEF=()=>({v:1,cat:{},akbv:{mode:'murni',no:'',tgl:''},
  cfg:{desa:'Tepian Terap',kec:'Sangkulirang',jenisKab:'Kabupaten',kab:'Kutai Timur',prov:'Kalimantan Timur',alamat:'',kodePos:'',telp:'',kodeDesa:'',tahun:new Date().getFullYear(),
   kades:'',nipKades:'',sekdes:'',nipSekdes:'',bendahara:'',nipBend:'',lokasi:'Tepian Terap',logo:'',bank:'',cabang:'',norek:'',atasNama:'',tglRKD:'',noSKRKD:'',npwp:'',perdes:'',tglPerdes:'',kertas:'A4',kodeRinc:'Nomor urut',batasTunai:0},
  sumber:[{k:'DDS',n:'Dana Desa'},{k:'ADD',n:'Alokasi Dana Desa'},{k:'BHPR',n:'Bagi Hasil Pajak dan Retribusi'},{k:'BKP',n:'Bantuan Keuangan Provinsi'},{k:'BKK',n:'Bantuan Keuangan Kabupaten/Kota'},{k:'PAD',n:'Pendapatan Asli Desa'},{k:'LL',n:'Pendapatan Lain-lain'},{k:'SILPA',n:'SiLPA Tahun Sebelumnya'}],
- pel:[],tujuan:[],sppd:[],btr:[],real:[],dtl:[],dok:[],pend:[],bidang:[],keg:[],rinc:[],biaya:[],klp:defKlp(),ver:{mode:'murni',tglP:'',perdesP:'',maxNo:0},
+ pel:[],tujuan:[],sppd:[],btr:[],album:[],real:[],dtl:[],dok:[],pend:[],bidang:[],keg:[],rinc:[],biaya:[],klp:defKlp(),ver:{mode:'murni',tglP:'',perdesP:'',maxNo:0},
  pjk:[{id:'ppn',kode:'PPN',nama:'PPN (Pajak Pertambahan Nilai)',tarif:11},{id:'p21',kode:'PPh 21',nama:'PPh Pasal 21',tarif:5},{id:'p22',kode:'PPh 22',nama:'PPh Pasal 22',tarif:1.5},{id:'p23',kode:'PPh 23',nama:'PPh Pasal 23',tarif:2},{id:'p42',kode:'PPh 4(2)',nama:'PPh Final Pasal 4 ayat (2)',tarif:1.75},{id:'pr',kode:'Pajak Restoran',nama:'Pajak Restoran / Pajak Daerah',tarif:10}],
  terima:[],klr:[],spp:[],setor:[],mut:[],panjar:[],tutup:[],lastBackup:''});
 let S=DEF();
@@ -415,7 +416,7 @@ function migrateReal(){
  S.real=[];
 }
 function migrate(){
- if(!S.sppd)S.sppd=[];if(!S.btr)S.btr=[];if(!S.tujuan)S.tujuan=[];if(!S.real)S.real=[];if(!S.dtl)S.dtl=[];if(!S.dok)S.dok=[];
+ if(!S.sppd)S.sppd=[];if(!S.btr)S.btr=[];if(!S.album)S.album=[];if(!S.tujuan)S.tujuan=[];if(!S.real)S.real=[];if(!S.dtl)S.dtl=[];if(!S.dok)S.dok=[];
  (S.spp||[]).forEach(s=>{if(s.status&&s.status!=='dibayar')s.status='draft'});
  if(!S.akbv)S.akbv={mode:'murni',no:'',tgl:''};
  [].concat(S.pend||[],S.rinc||[],S.biaya||[]).forEach(x=>{if(Array.isArray(x.akb)&&x.akb.length===12)x.akb=[0,1,2,3].map(q=>x.akb[q*3]+x.akb[q*3+1]+x.akb[q*3+2])});
@@ -2785,7 +2786,7 @@ async function fotoGet(id){if(FC[id])return FC[id];if(FMEM.has(id))return FMEM.g
 async function fotoDel(id){delete FC[id];FMEM.delete(id);if(!fotoIDB())return;try{const d=await fotoDb();await new Promise(res=>{const t=d.transaction('foto','readwrite');t.objectStore('foto').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
 async function fotoKeys(){if(!fotoIDB())return [...FMEM.keys()];try{const d=await fotoDb();return await new Promise(res=>{const q=d.transaction('foto').objectStore('foto').getAllKeys();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return []}}
 function fotoCompress(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{let w=im.width,h=im.height;const k=Math.min(1,FOTO_PX/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',FOTO_Q))};im.onerror=()=>rej(new Error('Bukan gambar'));im.src=r.result};r.onerror=()=>rej(r.error);r.readAsDataURL(file)})}
-function fotoRefIds(o){const ids=new Set();[o.spp,o.sppd].forEach(a=>(a||[]).forEach(x=>(x.foto||[]).forEach(f=>ids.add(f.id))));return ids}
+function fotoRefIds(o){const ids=new Set();[o.spp,o.sppd,o.album].forEach(a=>(a||[]).forEach(x=>(x.foto||[]).forEach(f=>ids.add(f.id))));return ids}
 async function fotoExportAll(){const ids=fotoRefIds(S);try{const ar=arsipAll();for(const y in ar)if(ar[y])fotoRefIds(ar[y]).forEach(i=>ids.add(i))}catch(e){}const o={};for(const id of ids){const d=await fotoGet(id);if(d)o[id]=d}return o}
 async function fotoImportAll(o){for(const id in o)await fotoPut(id,o[id])}
 async function fotoGC(){const ids=fotoRefIds(S);try{const ar=arsipAll();for(const y in ar)if(ar[y])fotoRefIds(ar[y]).forEach(i=>ids.add(i))}catch(e){}for(const k of await fotoKeys())if(!ids.has(k))await fotoDel(k)}
@@ -3159,7 +3160,7 @@ function btTab(){
  return h;
 }
 /* ========= PENYIMPANAN FOTO DOKUMENTASI (per tahun anggaran) ========= */
-function fpList(){const L=[];(S.spp||[]).forEach(x=>(x.foto||[]).forEach((f,i)=>L.push({f,i,kind:'SPP',rec:x})));(S.sppd||[]).forEach(x=>(x.foto||[]).forEach((f,i)=>L.push({f,i,kind:'SPPD',rec:x})));return L}
+function fpList(){const L=[];(S.spp||[]).forEach(x=>(x.foto||[]).forEach((f,i)=>L.push({f,i,kind:'SPP',rec:x})));(S.sppd||[]).forEach(x=>(x.foto||[]).forEach((f,i)=>L.push({f,i,kind:'SPPD',rec:x})));(S.album||[]).forEach(x=>(x.foto||[]).forEach((f,i)=>L.push({f,i,kind:'Album',rec:x})));return L}
 const fpUkur=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 async function fpHitung(){
  const L=fpList();let ada=0,bytes=0;const hilang=[];
@@ -3167,7 +3168,7 @@ async function fpHitung(){
  let est=null,per=null;try{est=await navigator.storage.estimate()}catch(e){}try{per=await navigator.storage.persisted()}catch(e){}
  return {n:L.length,ada,hilang,bytes,est,per};
 }
-function fpKet(o){const x=o.rec;return (x.noBayar||x.no||'-')}
+function fpKet(o){const x=o.rec;return (x.noBayar||x.no||x.nama||'-')}
 async function fpRefresh(){
  const e=$('fpbox');if(!e)return;const r=await fpHitung(),bk=S.fotoBackup||'';
  const lama=bk?Math.floor((Date.parse(today())-Date.parse(bk))/864e5):null;
@@ -3206,7 +3207,7 @@ async function fpUnduhZip(){
  toast('Menyusun ZIP…');const files=[],pakai=new Set();let skip=0;
  for(const o of L){
   const d=await fotoGet(o.f.id);if(!d){skip++;continue}
-  const k=kegOf(o.rec.kegId)||{},dir=fpAman((k.kode||'tanpa-kegiatan')+' '+(k.nama||''))||'tanpa-kegiatan';
+  const k=kegOf(o.rec.kegId)||{},dir=o.kind==='Album'?('Album '+fpAman(o.rec.nama)):(fpAman((k.kode||'tanpa-kegiatan')+' '+(k.nama||''))||'tanpa-kegiatan');
   let nm=dir+'/'+fpAman(fpKet(o))+'_'+(o.i+1)+(o.f.cap?'_'+fpAman(o.f.cap):''),n=nm,c=1;while(pakai.has(n))n=nm+'_'+(++c);pakai.add(n);
   files.push({name:n+'.jpg',data:fpDataBytes(d)});
  }
@@ -3226,6 +3227,75 @@ function fpPulihkan(inp){
  r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o||o.jenis!=='foto-spj-desa'||typeof o.foto!=='object')throw new Error('Bukan file cadangan foto SPJ Desa');
   const ids=Object.keys(o.foto);await fotoImportAll(o.foto);fpRefresh();toast(ids.length+' foto dipulihkan dari cadangan tahun '+esc(String(o.tahun||'')),'ok')}catch(e){toast('Gagal memulihkan: '+e.message,'err')}inp.value=''};
  r.readAsText(f);
+}
+/* ========= ALBUM FOTO ========= */
+const AL_MAX=300;let ALQ=[];
+const alOf=id=>byId(S.album||[],id);
+PAGES.album=function(){
+ setTimeout(fotoHydrate,60);
+ const a=UI.alId&&alOf(UI.alId);if(a)return alDetail(a);
+ const ls=(S.album||[]).slice().sort((x,y)=>x.tgl<y.tgl?1:-1);
+ let h=head('Album Foto','Unggah foto kegiatan langsung dari kamera atau galeri HP ke album di aplikasi. Foto tersimpan di penyimpanan khusus, ikut cadangan dan sinkron online.',btn('📷 Unggah Cepat','alQuick()','pri')+btn('+ Album Baru','alForm()'));
+ if(!ls.length)return h+'<div class="card"><div class="cb"><p class="muted">Belum ada album. Klik <b>Unggah Cepat</b> untuk memilih foto dari galeri, atau <b>+ Album Baru</b> untuk membuat album kosong.</p></div></div>';
+ return h+'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px">'+ls.map(a=>{const k=kegOf(a.kegId)||{},f=(a.foto||[]).slice(0,4);return '<div class="card" style="cursor:pointer" onclick="navAlbumBuka(\''+a.id+'\')"><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;height:120px;overflow:hidden;border-radius:10px 10px 0 0;background:#eee">'+(f.length?f.map(x=>'<img data-fid="'+x.id+'" alt="" style="width:100%;height:100%;object-fit:cover">').join(''):'<div class="muted" style="grid-column:1/3;display:flex;align-items:center;justify-content:center">Album kosong</div>')+'</div><div class="cb"><b>'+esc(a.nama)+'</b><div class="muted" style="font-size:12.5px">'+tglID(a.tgl)+(k.kode?' · '+esc(k.kode):'')+'</div><div style="margin-top:4px">'+bd((a.foto||[]).length+' foto','info')+'</div></div></div>'}).join('')+'</div>';
+};
+function navAlbumBuka(id){UI.alId=id;R();window.scrollTo(0,0)}
+function navAlbumTutup(){UI.alId=null;R()}
+function navAlbum(){UI.alId=null;go('album')}
+function navFotoView(id){fotoView(id)}
+function alDetail(a){
+ const k=kegOf(a.kegId)||{},l=a.foto||[];
+ return head(esc(a.nama),tglID(a.tgl)+(k.kode?' · '+esc(k.kode)+' '+esc(k.nama||''):'')+(a.ket?' · '+esc(a.ket):''),btn('← Semua Album','navAlbumTutup()')+btn('📷 Ambil Foto','alOpen(\''+a.id+'\',true)','pri')+btn('🖼 Dari Galeri','alOpen(\''+a.id+'\',false)','pri')+(l.length?btn('Cetak Album','cetakAlbum(\''+a.id+'\')')+btn('Unduh ZIP','alZip(\''+a.id+'\')'):'')+btn('Ubah','alForm(\''+a.id+'\')')+btn('Hapus Album','alHapus(\''+a.id+'\')','danger'))+
+  '<div class="card"><div class="cb">'+(l.length?'<div class="ftg">'+l.map((f,i)=>'<div class="ftc"><img data-fid="'+f.id+'" alt="" onclick="navFotoView(\''+f.id+'\')"><input type="text" value="'+esc(f.cap||'')+'" placeholder="Keterangan foto" onchange="alCap(\''+a.id+'\','+i+',this.value)"><button class="btn sm danger" onclick="alFotoDel(\''+a.id+'\','+i+')">× Hapus</button></div>').join('')+'</div>':'<p class="muted">Album masih kosong. Gunakan tombol <b>Ambil Foto</b> atau <b>Dari Galeri</b> di atas.</p>')+'<div class="muted" style="font-size:12px;margin-top:10px">'+l.length+' foto · otomatis dikompres</div></div></div>';
+}
+function alForm(id){
+ const a=id?alOf(id):{nama:'',tgl:today(),kegId:'',ket:''};
+ openM(id?'Ubah Album':'Album Baru','<div class="fg">'+F('Nama album *',I('al_n',a.nama,'text','placeholder="mis. Pembangunan Jalan RT 02"'),'s12')+F('Tanggal',I('al_t',a.tgl,'date'),'s4')+F('Kegiatan (opsional)',SEL('al_k',[['','— tidak dikaitkan —']].concat(S.keg.map(k=>[k.id,k.kode+' · '+k.nama])),a.kegId),'s8')+F('Keterangan',I('al_ket',a.ket||'','text'),'s12')+'</div>',btn('Batal','closeM()')+btn('Simpan','alSimpan(\''+(id||'')+'\')','pri'));
+}
+function alSimpan(id){
+ const n=v('al_n');if(!n)return toast('Isi nama album','err');
+ if(!S.album)S.album=[];
+ const o={nama:n,tgl:v('al_t')||today(),kegId:v('al_k'),ket:v('al_ket')};
+ if(id)Object.assign(alOf(id),o);else{const a=Object.assign({id:uid(),foto:[]},o);S.album.push(a);UI.alId=a.id}
+ save();closeM();R();toast('Album tersimpan','ok');
+}
+async function alHapus(id){const a=alOf(id);if(!await ask('Hapus album "'+a.nama+'" beserta '+(a.foto||[]).length+' fotonya?','Hapus',true))return;(a.foto||[]).forEach(f=>fotoDel(f.id));S.album=S.album.filter(x=>x.id!==id);UI.alId=null;save();R()}
+function alCap(id,i,val){const a=alOf(id);if(a&&a.foto[i]){a.foto[i].cap=val;save()}}
+async function alFotoDel(id,i){const a=alOf(id);if(!a||!a.foto[i])return;if(!await ask('Hapus foto ini?','Hapus',true))return;const f=a.foto.splice(i,1)[0];fotoDel(f.id);save();R()}
+function alOpen(id,cam){const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','environment');else i.multiple=true;i.onchange=()=>alTambah(id,[...i.files]);i.click()}
+async function alTambah(id,files){
+ const a=alOf(id);if(!a||!files.length)return;a.foto=a.foto||[];let n=0;
+ toast('Mengunggah '+files.length+' foto…');
+ for(const f of files){if(a.foto.length>=AL_MAX){toast('Maksimal '+AL_MAX+' foto per album','err');break}
+  try{const d=await fotoCompress(f),fid=uid();await fotoPut(fid,d);a.foto.push({id:fid,cap:''});n++}catch(e){toast('Gagal memproses '+(f.name||'foto'),'err')}}
+ save();R();if(n)toast(n+' foto ditambahkan ke album "'+a.nama+'"','ok');
+}
+function alQuick(){
+ const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;
+ i.onchange=()=>{ALQ=[...i.files];if(!ALQ.length)return;
+  const ls=(S.album||[]).slice().sort((x,y)=>x.tgl<y.tgl?1:-1);
+  openM('Simpan '+ALQ.length+' foto ke album','<div class="fg">'+F('Album',SEL('aq_a',ls.map(a=>[a.id,a.nama+' ('+(a.foto||[]).length+' foto)']).concat([['__baru','＋ Album baru…']]),ls.length?ls[0].id:'__baru','onchange="$(\'aq_nb\').style.display=this.value===\'__baru\'?\'\':\'none\'"'),'s12')+'<div id="aq_nb" style="'+(ls.length?'display:none;':'')+'grid-column:1/-1">'+F('Nama album baru',I('aq_n','Dokumentasi '+tglID(today()),'text'),'s12')+'</div></div>',btn('Batal','closeM()')+btn('Unggah','alQuickGo()','pri'))};
+ i.click();
+}
+async function alQuickGo(){
+ let id=v('aq_a');if(!S.album)S.album=[];
+ if(id==='__baru'){const n=v('aq_n');if(!n)return toast('Isi nama album','err');const a={id:uid(),nama:n,tgl:today(),kegId:'',ket:'',foto:[]};S.album.push(a);id=a.id}
+ closeM();UI.alId=id;await alTambah(id,ALQ);ALQ=[];
+}
+async function cetakAlbum(id){
+ const a=alOf(id);if(!a||!(a.foto||[]).length)return toast('Album masih kosong','err');
+ const k=kegOf(a.kegId)||{},imgs=[];for(const f of a.foto)imgs.push({d:await fotoGet(f.id),cap:f.cap||''});
+ const per=4,pages=Math.ceil(imgs.length/per);let h='';
+ for(let p=0;p<pages;p++){const part=imgs.slice(p*per,p*per+per);
+  h+=sh(kop(true)+dTitle('DOKUMENTASI KEGIATAN')+'<div class="dno">'+esc(a.nama)+' · '+tglID(a.tgl)+(k.kode?' · '+esc(k.kode)+' '+esc(k.nama||''):'')+(p?' (lanjutan)':'')+'</div>'+
+   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm">'+part.map((x,i)=>'<div style="border:1px solid #444;padding:2mm;page-break-inside:avoid"><div style="height:70mm;display:flex;align-items:center;justify-content:center;background:#f4f4f4">'+(x.d?'<img src="'+x.d+'" style="max-width:100%;max-height:70mm">':'<span style="color:#999">foto tidak tersedia</span>')+'</div><div style="font-size:9pt;margin-top:1.5mm"><b>Foto '+(p*per+i+1)+'.</b> '+esc(x.cap)+'</div></div>').join('')+'</div>'+
+   (p===pages-1?sig([{pre:'Mengetahui,',...pej.kades()},{pre:'&nbsp;',...pej.bend()}],a.tgl||today()):''));}
+ showDoc(h,{orient:'p',title:'Album '+a.nama});setTimeout(fotoHydrate,100);
+}
+async function alZip(id){
+ const a=alOf(id),files=[];let n=0;for(const f of (a.foto||[])){const d=await fotoGet(f.id);if(!d)continue;n++;files.push({name:fpAman(a.nama)+'/'+String(n).padStart(3,'0')+(f.cap?'_'+fpAman(f.cap):'')+'.jpg',data:fpDataBytes(d)})}
+ if(!files.length)return toast('Tidak ada foto yang tersimpan di perangkat ini','err');
+ fpSimpanFile(zipBuat(files),'Album-'+fpAman(a.nama).replace(/\s+/g,'-')+'.zip');toast(files.length+' foto diunduh','ok');
 }
 /* ========= PENGATURAN ========= */
 const CFG_F=[['desa','Nama Desa','s4'],['kec','Kecamatan','s4'],['jenisKab','Jenis','s2','sel:Kabupaten,Kota'],['kab','Kabupaten / Kota','s4'],['prov','Provinsi','s4'],['kodeDesa','Kode Desa (untuk penomoran)','s4'],['alamat','Alamat Kantor Desa','s8'],['kodePos','Kode Pos','s2'],['telp','Telepon','s2'],
