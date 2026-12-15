@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b3d2e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>DESA-ku</title>
+<title>SPJ Desa — Permendagri 20/2018</title>
 <style>
 :root{--bg:#f5f2ea;--card:#ffffff;--soft:#faf8f2;--soft2:#f1ede1;--ink:#16241d;--mut:#6b766f;--line:#e8e3d4;--line2:#d9d3bf;
 --pri:#0d5a42;--pri2:#08402f;--priL:#e1f0e8;--gold:#b8913a;--gold2:#dcb862;--goldL:#fbf4df;
@@ -385,6 +385,7 @@ const defKlp=()=>[
  {id:'b50',nama:'Belanja Barang dengan Nilai di atas 50 Juta s/d 200 Juta',items:['Kuitansi','Surat penawaran dari penyedia barang (format sesuai lampiran Perbup Nomor 11 Tahun 2020)','Berita acara negosiasi harga antara TPBJ dengan penyedia barang (format sesuai lampiran Perbup Nomor 11 Tahun 2020)','Nota belanja dari penyedia barang','Bukti penyetoran pajak'],ket:'Dikenakan PPN dan PPh psl 22 (1,5%).',rules:[{j:'ppn',min:0},{j:'p22',t:1.5,min:0}]},
  {id:'b200',nama:'Belanja Barang dengan Nilai di atas 200 Juta',items:['Kuitansi','SPK (surat perintah kerja). Ketentuan lebih lanjut mengenai proses SPK ini silakan berkonsultasi langsung ke Bagian ULP Sekretariat Daerah Kab. Kutai Timur','Bukti setor pajak'],ket:'Dikenakan PPN dan PPh psl 22 (1,5%).',rules:[{j:'ppn',min:0},{j:'p22',t:1.5,min:0}]},
  {id:'bantuan',tambahan:1,nama:'Belanja Barang yang Diserahkan kepada Masyarakat',items:['Kuitansi / daftar penerimaan barang yang diserahkan kepada masyarakat oleh Pemdes','Fakta integritas yang ditandatangani oleh penerima bantuan','Proposal dari penerima (sebagai dasar Pemerintah Desa memberikan bantuan)'],ket:'',rules:[]},
+ {id:'transport',tambahan:1,nama:'Bantuan Transport Lembaga / Kelompok',items:['Kuitansi','Daftar tanda terima bantuan transport yang ditandatangani oleh penerima','Surat permohonan / proposal dari lembaga atau kelompok penerima','SK kepengurusan / SK penunjukan lembaga penerima','Foto penyerahan bantuan / dokumentasi kegiatan'],ket:'',rules:[]},
  {id:'fisik',tambahan:1,nama:'Pekerjaan Fisik',items:['Berita acara serah terima pekerjaan dari pelaksana kegiatan kepada Kepala Desa','Berita acara serah terima barang (hasil pekerjaan pada poin 1 di atas) oleh Kepala Desa kepada masyarakat'],ket:'',rules:[]}
 ];
 const klpOf=id=>S.klp.find(k=>k.id===id)||S.klp[0];
@@ -397,7 +398,7 @@ const DEF=()=>({v:1,cat:{},akbv:{mode:'murni',no:'',tgl:''},
  cfg:{desa:'Tepian Terap',kec:'Sangkulirang',jenisKab:'Kabupaten',kab:'Kutai Timur',prov:'Kalimantan Timur',alamat:'',kodePos:'',telp:'',kodeDesa:'',tahun:new Date().getFullYear(),
   kades:'',nipKades:'',sekdes:'',nipSekdes:'',bendahara:'',nipBend:'',lokasi:'Tepian Terap',logo:'',bank:'',cabang:'',norek:'',atasNama:'',tglRKD:'',noSKRKD:'',npwp:'',perdes:'',tglPerdes:'',kertas:'A4',kodeRinc:'Nomor urut',batasTunai:0},
  sumber:[{k:'DDS',n:'Dana Desa'},{k:'ADD',n:'Alokasi Dana Desa'},{k:'BHPR',n:'Bagi Hasil Pajak dan Retribusi'},{k:'BKP',n:'Bantuan Keuangan Provinsi'},{k:'BKK',n:'Bantuan Keuangan Kabupaten/Kota'},{k:'PAD',n:'Pendapatan Asli Desa'},{k:'LL',n:'Pendapatan Lain-lain'},{k:'SILPA',n:'SiLPA Tahun Sebelumnya'}],
- pel:[],tujuan:[],sppd:[],real:[],dtl:[],dok:[],pend:[],bidang:[],keg:[],rinc:[],biaya:[],klp:defKlp(),ver:{mode:'murni',tglP:'',perdesP:'',maxNo:0},
+ pel:[],tujuan:[],sppd:[],btr:[],real:[],dtl:[],dok:[],pend:[],bidang:[],keg:[],rinc:[],biaya:[],klp:defKlp(),ver:{mode:'murni',tglP:'',perdesP:'',maxNo:0},
  pjk:[{id:'ppn',kode:'PPN',nama:'PPN (Pajak Pertambahan Nilai)',tarif:11},{id:'p21',kode:'PPh 21',nama:'PPh Pasal 21',tarif:5},{id:'p22',kode:'PPh 22',nama:'PPh Pasal 22',tarif:1.5},{id:'p23',kode:'PPh 23',nama:'PPh Pasal 23',tarif:2},{id:'p42',kode:'PPh 4(2)',nama:'PPh Final Pasal 4 ayat (2)',tarif:1.75},{id:'pr',kode:'Pajak Restoran',nama:'Pajak Restoran / Pajak Daerah',tarif:10}],
  terima:[],klr:[],spp:[],setor:[],mut:[],panjar:[],tutup:[],lastBackup:''});
 let S=DEF();
@@ -414,12 +415,13 @@ function migrateReal(){
  S.real=[];
 }
 function migrate(){
- if(!S.sppd)S.sppd=[];if(!S.tujuan)S.tujuan=[];if(!S.real)S.real=[];if(!S.dtl)S.dtl=[];if(!S.dok)S.dok=[];
+ if(!S.sppd)S.sppd=[];if(!S.btr)S.btr=[];if(!S.tujuan)S.tujuan=[];if(!S.real)S.real=[];if(!S.dtl)S.dtl=[];if(!S.dok)S.dok=[];
  (S.spp||[]).forEach(s=>{if(s.status&&s.status!=='dibayar')s.status='draft'});
  if(!S.akbv)S.akbv={mode:'murni',no:'',tgl:''};
  [].concat(S.pend||[],S.rinc||[],S.biaya||[]).forEach(x=>{if(Array.isArray(x.akb)&&x.akb.length===12)x.akb=[0,1,2,3].map(q=>x.akb[q*3]+x.akb[q*3+1]+x.akb[q*3+2])});
  S.cfg.kertas='A4';
  if(!Array.isArray(S.klp)||!S.klp.length)S.klp=defKlp();
+ if(!S.klpTrp){S.klpTrp=1;if(!S.klp.some(k=>k.id==='transport')){const q=defKlp().find(k=>k.id==='transport');const f=S.klp.findIndex(k=>k.id==='fisik');if(f<0)S.klp.push(q);else S.klp.splice(f,0,q)}}
  if(!S.ver)S.ver={mode:'murni',tglP:'',perdesP:''};
  if(!S.pjk.some(p=>p.id==='pr'))S.pjk.push({id:'pr',kode:'Pajak Restoran',nama:'Pajak Restoran / Pajak Daerah',tarif:10});
  S.spp.forEach(s=>{if(!S.klp.some(k=>k.id===s.jenis))s.jenis=LEGACY_JENIS[s.jenis]||S.klp[0].id});
@@ -2392,15 +2394,15 @@ function cetakRsd(){
  showDoc(sh(h),{title:'Riwayat Belanja per Sumber Dana',orient:'l'});
 }
 /* ========= DAFTAR TANDA TERIMA (otomatis sinkron dengan realisasi) ========= */
-const DTT_JENIS=['Penghasilan Tetap','Tunjangan','Honorarium','Bantuan Transport','BLT Dana Desa'];
-const BLT='BLT Dana Desa',isBlt=L=>L&&L.jenis===BLT;const TRP='Bantuan Transport',isTrp=L=>L&&L.jenis===TRP;
+const DTT_JENIS=['Penghasilan Tetap','Tunjangan','Honorarium','BLT Dana Desa'];
+const BLT='BLT Dana Desa',isBlt=L=>L&&L.jenis===BLT;
 const TW_NM=['','Triwulan I (Januari – Maret)','Triwulan II (April – Juni)','Triwulan III (Juli – September)','Triwulan IV (Oktober – Desember)'];
 const BLN_NM=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const dttMonR=p=>p>1000?[Math.floor((p-1000)/100),(p-1000)%100]:p>100?[p-100,p-100]:null;
 const dttMonN=p=>{const r=dttMonR(p);return r?r[1]-r[0]+1:3};
 const dttNm=p=>p>1000?'Bulan '+BLN_NM[dttMonR(p)[0]]+' – '+BLN_NM[dttMonR(p)[1]]:p>100?'Bulan '+BLN_NM[p-100]:TW_NM[p];
 const DTT_PER=[1,2,3,4].concat(Array.from({length:12},(_,i)=>101+i));
-const dttJenisAuto=u=>/\bblt\b|bantuan\s*langsung\s*tunai/i.test(u||'')?'BLT Dana Desa':/transport/i.test(u||'')&&!/perjalanan\s*dinas|sppd/i.test(u||'')?'Bantuan Transport':/^\s*penghasilan\s*tetap/i.test(u||'')?'Penghasilan Tetap':/^\s*tunjangan/i.test(u||'')?'Tunjangan':'Honorarium';
+const dttJenisAuto=u=>/\bblt\b|bantuan\s*langsung\s*tunai/i.test(u||'')?'BLT Dana Desa':/^\s*penghasilan\s*tetap/i.test(u||'')?'Penghasilan Tetap':/^\s*tunjangan/i.test(u||'')?'Tunjangan':'Honorarium';
 const dttKel=u=>String(u||'').replace(/^\s*(penghasilan\s*tetap|tunjangan|honorarium|insentif)\s*/i,'').trim();
 function dttTw(){if(!UI.f.dtt)UI.f.dtt={tw:Math.min(4,Math.max(1,Math.ceil((new Date().getMonth()+1)/3)))};return UI.f.dtt.tw}
 function setDttTw(n){dttTw();UI.f.dtt.tw=n;R()}
@@ -2489,9 +2491,9 @@ function dfInfo(){
 function dfRender(){
  const rs=S.rinc.map(r=>[r.id,((kegOf(r.kegId)||{}).kode||'')+' · '+r.uraian]);
  const BL=DF.jenis===BLT;
- const rows=DF.penerima.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+I('dfn'+i,p.nama,'text','onchange="dfP('+i+',\'nama\',this.value)" placeholder="Nama"')+'</td>'+(BL?'<td>'+I('dfkk'+i,p.kk||'','text','onchange="dfP('+i+',\'kk\',this.value)" placeholder="No. KK (16 digit)" inputmode="numeric"')+'</td><td>'+I('dfi'+i,p.nik||'','text','onchange="dfP('+i+',\'nik\',this.value)" placeholder="NIK (16 digit)" inputmode="numeric"')+'</td>':'')+'<td>'+I('dfj'+i,p.jabatan,'text','onchange="dfP('+i+',\'jabatan\',this.value)" placeholder="'+(BL?'Alamat / RT':DF.jenis===TRP?'Lembaga / Jabatan':'Jabatan')+'"')+'</td><td>'+I('dfs'+i,p.satuan,'text','onchange="dfP('+i+',\'satuan\',this.value)" style="width:64px"')+'</td><td>'+I('dfh'+i,p.harga||'','number','oninput="dfP('+i+',\'harga\',this.value)" placeholder="per bulan"')+'</td><td>'+I('dfk'+i,p.potongan||'','number','oninput="dfP('+i+',\'potongan\',this.value)" placeholder="0"')+'</td><td><button class="btn sm danger" onclick="dfDel('+i+')">×</button></td></tr>').join('');
+ const rows=DF.penerima.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+I('dfn'+i,p.nama,'text','onchange="dfP('+i+',\'nama\',this.value)" placeholder="Nama"')+'</td>'+(BL?'<td>'+I('dfkk'+i,p.kk||'','text','onchange="dfP('+i+',\'kk\',this.value)" placeholder="No. KK (16 digit)" inputmode="numeric"')+'</td><td>'+I('dfi'+i,p.nik||'','text','onchange="dfP('+i+',\'nik\',this.value)" placeholder="NIK (16 digit)" inputmode="numeric"')+'</td>':'')+'<td>'+I('dfj'+i,p.jabatan,'text','onchange="dfP('+i+',\'jabatan\',this.value)" placeholder="'+(BL?'Alamat / RT':'Jabatan')+'"')+'</td><td>'+I('dfs'+i,p.satuan,'text','onchange="dfP('+i+',\'satuan\',this.value)" style="width:64px"')+'</td><td>'+I('dfh'+i,p.harga||'','number','oninput="dfP('+i+',\'harga\',this.value)" placeholder="per bulan"')+'</td><td>'+I('dfk'+i,p.potongan||'','number','oninput="dfP('+i+',\'potongan\',this.value)" placeholder="0"')+'</td><td><button class="btn sm danger" onclick="dfDel('+i+')">×</button></td></tr>').join('');
  const b='<div class="fg">'+F('Rincian Belanja (sumber realisasi) *',SEL('df_rinc',rs,DF.rincId,'onchange="dfRinc(this.value)"'),'s12')+F('Judul Daftar (otomatis = uraian rincian)',I('df_judul',DF.judul,'text','readonly style="background:rgba(0,0,0,.04)"'),'s6')+F('Kelompok (kolom rekap)',I('df_kel',DF.kelompok,'text','onchange="DF.kelompok=this.value"'),'s3')+F('Jenis',SEL('df_jenis',DTT_JENIS.map(j=>[j,j]),DF.jenis,'onchange="dfJenis(this.value)"'),'s3')+F('Angka potongan yang Anda isi adalah',SEL('df_pm',[['bln','per BULAN (dikali volume)'],['tw','per TRIWULAN / 3 bulan (disesuaikan volume)']],DF.potMode||'bln','onchange="DF.potMode=this.value;dfRender()"'),'s12')+F('Cara hitung volume',SEL('df_vm',[['a','Otomatis (mengikuti periode / pengaturan)'],['t','Manual — volume tetap diisi sendiri']],num(DF.volMan)>0?'t':'a','onchange="DF.volMan=this.value===\'t\'?(num(DF.volMan)>0?DF.volMan:1):0;dfRender()"'),'s8')+(num(DF.volMan)>0?F('Volume (bulan)',I('df_vt',DF.volMan,'text','onchange="DF.volMan=num(String(this.value).replace(\',\',\'.\'));dfInfo()" inputmode="decimal"'),'s4','Berlaku untuk setiap periode yang ada realisasinya'):'')+'</div>'+
-  '<div style="font-weight:700;margin:14px 0 6px">Penerima <span class="muted" style="font-weight:400;font-size:12px">· harga satuan &amp; potongan diisi per bulan (volume dihitung otomatis dari realisasi)</span></div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Nama Penerima</th>'+(BL?'<th>No. KK</th><th>NIK</th>':'')+'<th>'+(BL?'Alamat / RT':DF.jenis===TRP?'Lembaga / Jabatan':'Jabatan')+'</th><th>Satuan</th><th>'+(BL?'BLT / bln (Rp)':DF.jenis===TRP?'Transport / bln (Rp)':'Harga Satuan / bln (Rp)')+'</th><th>Potongan / '+(DF.potMode==='tw'?'triwulan':'bln')+' (Rp)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div style="font-weight:700;margin:14px 0 6px">Penerima <span class="muted" style="font-weight:400;font-size:12px">· harga satuan &amp; potongan diisi per bulan (volume dihitung otomatis dari realisasi)</span></div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Nama Penerima</th>'+(BL?'<th>No. KK</th><th>NIK</th>':'')+'<th>'+(BL?'Alamat / RT':'Jabatan')+'</th><th>Satuan</th><th>'+(BL?'BLT / bln (Rp)':'Harga Satuan / bln (Rp)')+'</th><th>Potongan / '+(DF.potMode==='tw'?'triwulan':'bln')+' (Rp)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<div class="acts" style="margin-top:8px"><button class="btn sm" onclick="dfAdd()">+ Tambah Penerima</button></div>'+
   '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Tempel banyak penerima sekaligus</summary><div style="margin-top:8px">'+TA('df_paste','','placeholder="'+(BL?'Satu penerima per baris: Nama ; No. KK ; NIK ; Alamat/RT ; Jumlah BLT per bulan&#10;Contoh: Siti Aminah ; 6408050101010001 ; 6408051234560001 ; RT 02 ; 300000':'Satu penerima per baris: Nama ; Jabatan ; Harga satuan ; Potongan (opsional)&#10;Contoh: Eka Saputra ; Kaur Keuangan ; 3360000 ; 254400')+'"')+'<div class="acts" style="margin-top:6px"><button class="btn sm" onclick="dfPaste()">Tambahkan dari tempelan</button></div></div></details><div id="df_info" style="margin-top:12px"></div>';
  openM(DF.id?'Ubah Daftar Tanda Terima':'Daftar Tanda Terima Baru',b,btn('Batal','closeM()')+btn('Simpan','dfSave()','pri'),true);dfInfo();
@@ -2606,15 +2608,14 @@ function dttSheet(L,h,tw){
  const r=rincOf(L.rincId),k=kegOf(r.kegId)||{},sd=r.sumber?sumberNama(r.sumber)+' ('+r.sumber+')':'-',n=h.rows.length;
  const single=n<=9,rh=single?(n<=4?13.7:n===5?11.7:n===6?10.8:n===7?10.3:n===8?10:9.1):8.6;
  if(isBlt(L))return dttSheetBlt(L,h,tw,r,k,sd,rh);
- const TR=isTrp(L),adaPot=h.pot>0;
- const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td>'+esc(x.p.nama)+'</td><td>'+esc(x.p.jabatan)+'</td><td class="c">'+dttVol(h.vol)+'</td><td class="c">'+esc(x.p.satuan)+'</td><td class="r">'+dttRp(x.p.harga)+'</td><td class="r b">'+dttRp(x.jml)+'</td>'+((TR&&!adaPot)?'':'<td class="r">'+(x.pot?dttRp(x.pot):'-')+'</td>')+((TR&&!adaPot)?'':'<td class="r b">'+dttRp(x.net)+'</td>')+'<td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
- const thd='<thead><tr><th style="width:11.2mm">No</th><th>Nama Penerima</th><th>'+(TR?'Lembaga / Jabatan':'Jabatan')+'</th><th style="width:15.5mm">Volume</th><th style="width:19.9mm">Satuan</th><th style="width:30.2mm">'+(TR?'Transport / Satuan':'Harga Satuan')+'</th><th style="width:31.3mm">Jumlah</th>'+((TR&&!adaPot)?'':'<th style="width:26mm">Potongan</th>')+''+((TR&&!adaPot)?'':'<th style="width:31.5mm">Diterima</th>')+'<th style="width:'+((TR&&!adaPot)?'90':'59.4')+'mm">Tanda Tangan</th></tr></thead>';
- const tot='<tr class="st lj"><td colspan="6" class="c" style="background:#eaeaea">JUMLAH</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.jml)+'</td>'+((TR&&!adaPot)?'':'<td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.pot)+'</td>')+''+((TR&&!adaPot)?'':'<td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.net)+'</td>')+'<td style="background:#eaeaea"></td></tr>';
+ const rows=h.rows.map((x,i)=>({h:rh,html:'<tr style="height:'+rh+'mm"><td class="c">'+(i+1)+'</td><td>'+esc(x.p.nama)+'</td><td>'+esc(x.p.jabatan)+'</td><td class="c">'+dttVol(h.vol)+'</td><td class="c">'+esc(x.p.satuan)+'</td><td class="r">'+dttRp(x.p.harga)+'</td><td class="r b">'+dttRp(x.jml)+'</td><td class="r">'+(x.pot?dttRp(x.pot):'-')+'</td><td class="r b">'+dttRp(x.net)+'</td><td style="vertical-align:top;color:#555;font-size:7.5pt">'+(i+1)+'. ..........................</td></tr>'}));
+ const thd='<thead><tr><th style="width:11.2mm">No</th><th>Nama Penerima</th><th>Jabatan</th><th style="width:15.5mm">Volume</th><th style="width:19.9mm">Satuan</th><th style="width:30.2mm">Harga Satuan</th><th style="width:31.3mm">Jumlah</th><th style="width:26mm">Potongan</th><th style="width:31.5mm">Diterima</th><th style="width:59.4mm">Tanda Tangan</th></tr></thead>';
+ const tot='<tr class="st lj"><td colspan="6" class="c" style="background:#eaeaea">JUMLAH</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.jml)+'</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.pot)+'</td><td class="r" style="background:#eaeaea;font-weight:400">'+dttRp(h.net)+'</td><td style="background:#eaeaea"></td></tr>';
  const foot='<div class="ter">Terbilang: <b>'+tb(h.net)+'</b></div>'+dttSign();
  const pages=dttPaginate(rows,137,148,41);
  return pages.map((pr,pi)=>{
   const first=pi===0,last=pi===pages.length-1;
-  return sh('<div class="dtx">'+dttKop()+(first?dttHead(TR?'Daftar Tanda Terima Bantuan Transport':'Daftar Tanda Penerimaan',esc(L.judul).toUpperCase(),false,'')+'<div class="t2 n">'+dttTw3(tw)+'</div><div class="t3">Kegiatan: '+esc(k.kode||'')+' — '+esc(k.nama||'')+' › '+esc(r.uraian)+' · Sumber Dana: '+esc(sd)+'</div>':'<div class="t3" style="margin-top:2mm">'+esc(L.judul)+' (lanjutan)</div>')+
+  return sh('<div class="dtx">'+dttKop()+(first?dttHead('Daftar Tanda Penerimaan',esc(L.judul).toUpperCase(),false,'')+'<div class="t2 n">'+dttTw3(tw)+'</div><div class="t3">Kegiatan: '+esc(k.kode||'')+' — '+esc(k.nama||'')+' › '+esc(r.uraian)+' · Sumber Dana: '+esc(sd)+'</div>':'<div class="t3" style="margin-top:2mm">'+esc(L.judul)+' (lanjutan)</div>')+
    (pr.length?'<table>'+thd+'<tbody>'+pr.map(x=>x.html).join('')+(last?tot:'')+'</tbody></table>':'')+(last?foot:'')+'</div>')}).join('');
 }
 function dttSheetBlt(L,h,tw,r,k,sd,rh){
@@ -3064,8 +3065,9 @@ function rkpExcel(){
 }
 PAGES.sppd=function(){
  const tab=tabOf('sppd','dft');
- let h=head('Perjalanan Dinas (SPPD)','Biaya dihitung otomatis dari tujuan, jumlah pelaksana, dan lama perjalanan, dibatasi sisa anggaran. SPPD yang baru direncanakan menjadi anggaran terikat; klik Realisasikan setelah perjalanan dilaksanakan agar tercatat sebagai realisasi kegiatan.',btn('+ SPPD Baru','pdForm()','pri'))+tabsH('sppd',[['dft','Daftar SPPD'],['rek','Rekap'],['tuj','Tujuan & Tarif']],'dft');
+ let h=head('Perjalanan Dinas (SPPD)','Biaya dihitung otomatis dari tujuan, jumlah pelaksana, dan lama perjalanan, dibatasi sisa anggaran. SPPD yang baru direncanakan menjadi anggaran terikat; klik Realisasikan setelah perjalanan dilaksanakan agar tercatat sebagai realisasi kegiatan.',btn('+ SPPD Baru','pdForm()','pri'))+tabsH('sppd',[['dft','Daftar SPPD'],['btr','Bantuan Transport'],['rek','Rekap'],['tuj','Tujuan & Tarif']],'dft');
  if(tab==='rek')return h+rkpHtml();
+ if(tab==='btr')return h+btTab();
  if(tab==='tuj'){
   return h+'<div class="card"><div class="ch"><span>Tujuan &amp; Tarif Perjalanan Dinas</span>'+btn('+ Tambah Tujuan','tujForm()','pri')+'</div><div class="tw"><table class="tbl"><thead><tr><th>Tujuan</th><th>Jenis</th><th class="r">Uang Harian</th><th class="r">Penginapan</th><th class="r">Transport PP</th><th>Rincian Belanja (otomatis di SPPD)</th><th></th></tr></thead><tbody>'+
    (S.tujuan.length?S.tujuan.map(t=>'<tr><td><b>'+esc(t.nama)+'</b></td><td>'+bd(PD_J[t.jenis],t.jenis==='luar'?'info':'mut')+'</td><td class="r">'+rp(t.harian)+'</td><td class="r">'+rp(t.inap)+'</td><td class="r">'+rp(t.transport)+'</td><td>'+pdTujRinc(t)+'</td><td class="r"><button class="btn sm" onclick="tujForm(\''+t.id+'\')">Ubah</button> <button class="btn sm danger" onclick="tujDel(\''+t.id+'\')">×</button></td></tr>').join(''):'<tr><td colspan="7">'+emptyH('Belum ada tujuan. Isi tarif sesuai Peraturan Bupati/Perdes tentang perjalanan dinas.')+'</td></tr>')+'</tbody></table></div></div>';
@@ -3075,6 +3077,87 @@ PAGES.sppd=function(){
  return h+'<div class="card"><div class="ch"><span>Daftar SPPD</span></div><div class="tw"><table class="tbl"><thead><tr><th>No. SPPD</th><th>Berangkat</th><th>Tujuan</th><th>Pelaksana</th><th class="r">Hari</th><th class="r">Total (Rp)</th><th>Tahap</th><th>Status</th><th></th></tr></thead><tbody>'+
   (ls.length?ls.map(x=>{const c=pdHit(x),sp=pdDone(x);return '<tr><td>'+esc(x.no)+'</td><td>'+tglID(x.tglBerangkat)+'</td><td><b>'+esc(c.t.nama||'-')+'</b><div class="muted" style="font-size:12px">'+PD_J[c.t.jenis||'dalam']+' · '+esc(x.maksud)+'</div></td><td>'+esc(x.orang.map(p=>p.nama).join(', '))+'</td><td class="r">'+c.h+'</td><td class="r"><b>'+rp(c.tot)+'</b></td><td>'+pdTahap(x.tglBerangkat)+'</td><td>'+(pdSpp(x)?(pdSpp(x).status==='dibayar'?bd('Terealisasi','ok')+'<div class="muted" style="font-size:11.5px">'+tglID(pdSpp(x).tglBayar)+'</div>':bd('Belum dibayar','info')):bd('Direncanakan','warn'))+(pdTdkSesuai(x)?'<div style="margin-top:4px">'+bd('⚠ Rincian ≠ tujuan','warn')+' <button class="btn sm" onclick="pdSelaras(\''+x.id+'\')">⟲ Selaraskan</button></div>':'')+'</td><td class="r" style="white-space:nowrap"><button class="btn sm" title="Foto kegiatan" onclick="fotoModal(\'sppd\',\''+x.id+'\')">📷'+((x.foto||[]).length?' '+x.foto.length:'')+'</button> '+(sp?'<button class="btn sm" onclick="sppForm(\''+x.sppId+'\')">Buka Realisasi</button> ':'<button class="btn sm pri" onclick="pdReal(\''+x.id+'\')">Realisasikan</button> ')+(sp?'':'<button class="btn sm" onclick="pdForm(\''+x.id+'\')">Ubah</button> ')+'<button class="btn sm" onclick="pdCetak(\''+x.id+'\')">🖨</button>'+(sp?'':' <button class="btn sm danger" onclick="pdDel(\''+x.id+'\')">×</button>')+'</td></tr>'}).join(''):'<tr><td colspan="9">'+emptyH('Belum ada SPPD. Klik "+ SPPD Baru".')+'</td></tr>')+'</tbody></table></div></div>';
 };
+/* ========= BANTUAN TRANSPORT (menu Perjalanan Dinas) ========= */
+const btNum=b=>b.no||'';
+const btJml=b=>rd((b.penerima||[]).reduce((a,p)=>a+num(p.jumlah),0));
+const btSpp=b=>b&&b.sppId?byId(S.spp,b.sppId):null;
+const btIsRinc=r=>/transport/i.test(r.uraian||'')&&!/perjalanan\s*dinas|sppd/i.test(r.uraian||'');
+function btStatus(b){const s=btSpp(b);return !s?['Belum dibuat SPP','mut']:s.status==='dibayar'?['Sudah dibayar','ok']:['SPP belum dibayar','warn']}
+function btNo(){let n=0;(S.btr||[]).forEach(b=>{const m=/(\d+)$/.exec(b.no||'');if(m)n=Math.max(n,+m[1])});return 'BT-'+String(n+1).padStart(3,'0')}
+let BT=null;
+function btForm(id,rincId){
+ if(!S.keg.length||!S.rinc.length){toast('Isi APBDes (kegiatan dan rincian belanja) terlebih dahulu','err');go('apbdes');return}
+ const b0=id?byId(S.btr,id):null;
+ if(b0&&btSpp(b0)&&btSpp(b0).status==='dibayar')return toast('SPP sudah dibayar ('+btSpp(b0).no+'). Batalkan pembayarannya dulu bila ingin mengubah daftar.','err');
+ if(b0)BT=JSON.parse(JSON.stringify(b0));
+ else{const r=rincId?rincOf(rincId):(S.rinc.find(btIsRinc)||S.rinc[0]);BT={id:null,no:btNo(),tgl:today(),kegId:r.kegId,rincId:r.id,maksud:'',penerima:[{id:uid(),nama:'',lembaga:'',tujuan:'',jumlah:0}],sppId:''}}
+ btRender();
+}
+function btRincOpts(){return S.rinc.filter(r=>r.kegId===BT.kegId).map(r=>[r.id,r.kode+' · '+r.uraian+' (sisa Rp '+rp(sisaRinc(r.id,BT.sppId))+')'])}
+function btRender(){
+ const kg=S.keg.map(k=>[k.id,k.kode+' · '+k.nama]);
+ const rows=BT.penerima.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+I('btn'+i,p.nama,'text','onchange="btP('+i+',\'nama\',this.value)" placeholder="Nama lembaga / penerima"')+'</td><td>'+I('btl'+i,p.lembaga,'text','onchange="btP('+i+',\'lembaga\',this.value)" placeholder="Jabatan / lembaga"')+'</td><td>'+I('btt'+i,p.tujuan,'text','onchange="btP('+i+',\'tujuan\',this.value)" placeholder="Keterangan / tujuan"')+'</td><td>'+I('btj'+i,p.jumlah||'','number','oninput="btP('+i+',\'jumlah\',this.value,1)" placeholder="0"')+'</td><td><button class="btn sm danger" onclick="btDel('+i+')">×</button></td></tr>').join('');
+ const b='<div class="fg">'+F('No. Daftar',I('bt_no',BT.no,'text','onchange="BT.no=this.value"'),'s3')+F('Tanggal',I('bt_tgl',BT.tgl,'date','onchange="BT.tgl=this.value"'),'s3')+F('Kegiatan *',SEL('bt_keg',kg,BT.kegId,'onchange="btKeg(this.value)"'),'s6')+F('Rincian belanja (sumber anggaran) *',SEL('bt_rinc',btRincOpts(),BT.rincId,'onchange="BT.rincId=this.value;btInfo()"'),'s12')+F('Keterangan / maksud bantuan',I('bt_mk',BT.maksud,'text','onchange="BT.maksud=this.value" placeholder="mis. Bantuan transport guru TPA bulan Oktober"'),'s12')+'</div>'+
+  '<div style="font-weight:700;margin:14px 0 6px">Penerima bantuan transport</div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Lembaga / Jabatan</th><th>Keterangan</th><th>Jumlah (Rp)</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div class="acts" style="margin-top:8px"><button class="btn sm" onclick="btAdd()">+ Tambah Penerima</button></div>'+
+  '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Tempel banyak penerima sekaligus</summary><div style="margin-top:8px">'+TA('bt_pa','','placeholder="Nama ; Lembaga ; Keterangan ; Jumlah  (satu penerima per baris, bisa tempel dari Excel)" style="min-height:90px"')+'<button class="btn sm" style="margin-top:6px" onclick="btPaste()">Tambahkan</button></div></details>'+
+  '<div id="bt_info" class="note" style="margin-top:12px"></div>';
+ openM((BT.id?'Ubah':'Tambah')+' Daftar Bantuan Transport',b,btn('Batal','closeM()')+btn('Simpan','btSimpan()','pri'),true);btInfo();
+}
+function btInfo(){
+ const e=$('bt_info');if(!e)return;const tot=btJml(BT),sisa=BT.rincId?sisaRinc(BT.rincId,BT.sppId):0;
+ e.className='note'+(tot>sisa?' warn':'');
+ e.innerHTML='Total daftar <b>Rp '+rp(tot)+'</b> · '+(BT.rincId?'sisa anggaran rincian <b>Rp '+rp(sisa)+'</b>'+(tot>sisa?' — <b>melebihi sisa anggaran</b>, SPP tidak bisa dibuat sebelum anggaran cukup':' — '+(sisa-tot>=0?'sisa setelah daftar Rp '+rp(sisa-tot):'')):'pilih rincian');
+}
+function btP(i,k,val,live){BT.penerima[i][k]=k==='jumlah'?num(val):val;if(live)btInfo()}
+function btAdd(){BT.penerima.push({id:uid(),nama:'',lembaga:'',tujuan:'',jumlah:0});btRender()}
+function btDel(i){if(BT.penerima.length<=1)return;BT.penerima.splice(i,1);btRender()}
+function btKeg(kid){BT.kegId=kid;const rs=S.rinc.filter(r=>r.kegId===kid);BT.rincId=(rs.find(btIsRinc)||rs[0]||{}).id||'';btRender()}
+function btPaste(){const t=v('bt_pa');if(!t)return;t.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(l=>{const c=l.split(/\t|;/).map(x=>x.trim());BT.penerima=BT.penerima.filter(p=>p.nama||p.jumlah);BT.penerima.push({id:uid(),nama:c[0]||'',lembaga:c[1]||'',tujuan:c[2]||'',jumlah:num(String(c[3]||'').replace(/[^\d.,-]/g,'').replace(/\./g,'').replace(',','.'))})});if(!BT.penerima.length)BT.penerima.push({id:uid(),nama:'',lembaga:'',tujuan:'',jumlah:0});btRender()}
+function btSimpan(){
+ const o=JSON.parse(JSON.stringify(BT));o.penerima=o.penerima.filter(p=>p.nama.trim()||num(p.jumlah)>0);
+ if(!o.kegId||!o.rincId)return toast('Pilih kegiatan dan rincian belanja','err');
+ if(!o.penerima.length||o.penerima.some(p=>!p.nama.trim()||num(p.jumlah)<=0))return toast('Setiap penerima harus punya nama dan jumlah > 0','err');
+ if(!o.no)return toast('Isi nomor daftar','err');
+ if((S.btr||[]).some(b=>b.id!==o.id&&b.no===o.no))return toast('Nomor daftar sudah dipakai','err');
+ if(!S.btr)S.btr=[];
+ if(o.id)Object.assign(byId(S.btr,o.id),o);else{o.id=uid();S.btr.push(o)}
+ const s=btSpp(o);if(s&&s.status==='draft'){const b=btBuildSpp(o);s.kegId=b.kegId;s.uraian=b.uraian;s.penerima=b.penerima;s.lines=b.lines}
+ save();closeM();R();toast('Daftar bantuan transport tersimpan — total Rp '+rp(btJml(o)),'ok');
+}
+async function btHapus(id){const b=byId(S.btr,id),s=btSpp(b);if(s&&s.status==='dibayar')return toast('SPP sudah dibayar ('+s.no+') — batalkan pembayarannya dulu','err');if(!await ask('Hapus daftar '+b.no+(s?' beserta SPP draf '+s.no:'')+'?','Hapus',true))return;if(s)S.spp=S.spp.filter(x=>x.id!==s.id);S.btr=S.btr.filter(x=>x.id!==id);save();R()}
+function btBuildSpp(b){
+ const r=rincOf(b.rincId)||{},ns=[...new Set(b.penerima.map(p=>p.lembaga||p.nama).filter(Boolean))];
+ return {kegId:b.kegId,uraian:(b.maksud||('Bantuan Transport — '+(r.uraian||'')))+' ('+b.penerima.length+' penerima)',
+  penerima:{nama:ns.join(', '),alamat:'',npwp:'',bank:'',rek:''},
+  lines:b.penerima.map(p=>({id:uid(),rincId:b.rincId,uraian:'Bantuan transport '+p.nama+(p.lembaga?' ('+p.lembaga+')':'')+(p.tujuan?' — '+p.tujuan:''),vol:1,sat:'kali',harga:rd(num(p.jumlah))}))};
+}
+function btKeSpp(id){
+ const b=byId(S.btr,id);if(btSpp(b))return toast('SPP sudah dibuat: '+btSpp(b).no,'err');
+ const x=btBuildSpp(b);
+ const s={id:uid(),no:nextNo('spp'),tgl:today(),kegId:x.kegId,uraian:x.uraian,pelId:'',jenis:'transport',via:'tunai',penerima:x.penerima,lines:x.lines,pajak:[],status:'draft',chk:{},ket:'Dari Daftar Bantuan Transport '+b.no,tglBayar:today(),noBayar:'',noCek:'',sppdId:'',btrId:b.id};
+ if(!S.klp.some(k=>k.id==='transport'))s.jenis=(S.klp[0]||{}).id;
+ const err=sppValid(s);if(err)return toast(err,'err');
+ const kk=kegOf(x.kegId);if(kk&&kk.pelId)s.pelId=kk.pelId;
+ S.spp.push(s);b.sppId=s.id;save();R();toast('SPP '+s.no+' dibuat dari daftar bantuan transport (status Belum dibayar)','ok');sppForm(s.id);
+}
+function btBukaSpp(id){const s=btSpp(byId(S.btr,id));if(s)sppForm(s.id)}
+function cetakBtr(id){
+ const b=byId(S.btr,id),r=rincOf(b.rincId)||{},k=kegOf(b.kegId)||{},tot=btJml(b);
+ const rows=b.penerima.map((p,i)=>'<tr style="height:11mm"><td class="c">'+(i+1)+'</td><td>'+esc(p.nama)+'</td><td>'+esc(p.lembaga)+'</td><td>'+esc(p.tujuan)+'</td><td class="r">'+rp(num(p.jumlah))+'</td><td style="vertical-align:top;color:#555;font-size:8pt">'+(i+1)+'. ..........................</td></tr>').join('');
+ showDoc(sh(kop()+dTitle('DAFTAR PENERIMA BANTUAN TRANSPORT')+'<div class="dno">'+esc(b.maksud||r.uraian||'')+' · No. '+esc(b.no)+'</div><div style="text-align:center;font-size:10pt;margin-bottom:3mm">Kegiatan: '+esc(k.kode||'')+' — '+esc(k.nama||'')+' › '+esc(r.uraian||'')+' · Tahun Anggaran '+esc(S.cfg.tahun)+'</div>'+
+  '<table class="dt"><thead><tr><th style="width:9mm">No</th><th>Nama Penerima</th><th>Lembaga / Jabatan</th><th>Keterangan</th><th style="width:30mm">Jumlah (Rp)</th><th style="width:48mm">Tanda Tangan</th></tr></thead><tbody>'+rows+'<tr><td colspan="4" class="c"><b>JUMLAH</b></td><td class="r"><b>'+rp(tot)+'</b></td><td></td></tr></tbody></table><div style="margin:2mm 0 4mm;font-style:italic">Terbilang: <b>'+tb(tot)+'</b></div>'+
+  sig([{pre:'Mengetahui,',...pej.kades()},{pre:'&nbsp;',...pej.bend()}],b.tgl||today())),{orient:'l',title:'Daftar Bantuan Transport'});
+}
+function btTab(){
+ const ca=S.rinc.filter(btIsRinc);
+ let h='<div class="card"><div class="ch"><span>Rincian anggaran bantuan transport (otomatis dari APBDes)</span></div><div class="tw"><table class="tbl"><thead><tr><th>Kegiatan</th><th>Rincian</th><th class="r">Pagu</th><th class="r">Sisa</th><th>Daftar</th><th></th></tr></thead><tbody>'+
+  (ca.length?ca.map(r=>{const k=kegOf(r.kegId)||{},n=(S.btr||[]).filter(b=>b.rincId===r.id);return '<tr><td>'+esc(k.kode||'')+' <span class="muted">'+esc(k.nama||'')+'</span></td><td><b>'+esc(r.kode)+'</b> '+esc(r.uraian)+'</td><td class="r">'+rp(r.jumlah)+'</td><td class="r">'+rp(sisaRinc(r.id))+'</td><td>'+(n.length?n.length+' daftar · Rp '+rp(n.reduce((a,b)=>a+btJml(b),0)):'<span class="muted">belum ada</span>')+'</td><td class="r">'+btn('+ Buat Daftar','btForm(null,\''+r.id+'\')','pri')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Belum ada rincian APBDes yang uraiannya memuat kata "transport". Klik "+ Daftar Bantuan Transport" lalu pilih kegiatan dan rincian secara manual.</td></tr>')+'</tbody></table></div></div>';
+ const ls=(S.btr||[]).slice().sort((a,b)=>a.no<b.no?1:-1);
+ h+='<div class="card" style="margin-top:14px"><div class="ch"><span>Daftar Bantuan Transport</span>'+btn('+ Daftar Bantuan Transport','btForm()','pri')+'</div><div class="tw"><table class="tbl"><thead><tr><th>No</th><th>Tanggal</th><th>Kegiatan / Rincian</th><th class="r">Penerima</th><th class="r">Total (Rp)</th><th>Status</th><th></th></tr></thead><tbody>'+
+  (ls.length?ls.map(b=>{const r=rincOf(b.rincId)||{},k=kegOf(b.kegId)||{},st=btStatus(b),s=btSpp(b);return '<tr><td><b>'+esc(b.no)+'</b></td><td>'+tglID(b.tgl)+'</td><td>'+esc(k.kode||'')+' <span class="muted">'+esc(r.uraian||'')+'</span><div class="muted" style="font-size:12px">'+esc(b.maksud||'')+'</div></td><td class="r">'+b.penerima.length+'</td><td class="r"><b>'+rp(btJml(b))+'</b></td><td>'+bd(st[0],st[1])+(s?'<div class="muted" style="font-size:12px">'+esc(s.no)+'</div>':'')+'</td><td class="r" style="white-space:nowrap">'+(s?btn('Buka SPP','btBukaSpp(\''+b.id+'\')'):btn('Buat SPP','btKeSpp(\''+b.id+'\')','pri'))+' '+btn('Ubah','btForm(\''+b.id+'\')')+' '+btn('🖨','cetakBtr(\''+b.id+'\')')+' '+btn('×','btHapus(\''+b.id+'\')','danger')+'</td></tr>'}).join(''):'<tr><td colspan="7" class="muted">Belum ada daftar. Klik "+ Buat Daftar" pada rincian di atas.</td></tr>')+'</tbody></table></div></div>';
+ return h;
+}
 /* ========= PENGATURAN ========= */
 const CFG_F=[['desa','Nama Desa','s4'],['kec','Kecamatan','s4'],['jenisKab','Jenis','s2','sel:Kabupaten,Kota'],['kab','Kabupaten / Kota','s4'],['prov','Provinsi','s4'],['kodeDesa','Kode Desa (untuk penomoran)','s4'],['alamat','Alamat Kantor Desa','s8'],['kodePos','Kode Pos','s2'],['telp','Telepon','s2'],
  ['tahun','Tahun Anggaran','s3','number'],['kodeRinc','Kode rincian belanja pada cetakan & AKB','s4','sel:Nomor urut,Kode rekening'],['lokasi','Tempat penandatanganan','s5'],['tglCetak','Tanggal cetak / tanda tangan (kosongkan = tanggal hari ini)','s4','date'],
